@@ -1,9 +1,11 @@
 ---
+import { Image } from "astro:assets";
 import Layout from "../../layouts/main.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import FinalCta from "../../components/FinalCta.astro";
 import Icon from "../../components/Icon.astro";
 import { CASE_PAGES, caseHref } from "../../data/catalog.js";
+import { caseImage } from "../../data/caseImages.js";
 import {
   SITE_URL,
   buildBreadcrumbSchema,
@@ -69,11 +71,11 @@ const jsonLd = [
           class="card group block overflow-hidden"
           aria-label={`Смотреть кейс: ${featured.title}`}
         >
-          <img
-            src={featured.images.desktop[0]}
+          <Image
+            src={caseImage(featured.images.desktop[0])}
             alt={`${featured.title}: главный экран`}
-            width="1835"
-            height="950"
+            widths={[480, 768, 960, 1440]}
+            sizes="(min-width: 64rem) 41rem, 92vw"
             loading="eager"
             class="aspect-[16/10] w-full object-cover object-top transition group-hover:opacity-95"
           />
@@ -125,11 +127,11 @@ const jsonLd = [
                 >
                   <span class="block w-full overflow-hidden rounded-[var(--radius-frame)] border border-edge bg-section sm:w-44">
                     {item.images.desktop[0] ? (
-                      <img
-                        src={item.images.desktop[0]}
+                      <Image
+                        src={caseImage(item.images.desktop[0])}
                         alt={`${item.title}: главный экран`}
-                        width="1835"
-                        height="950"
+                        widths={[176, 352, 528, 768]}
+                        sizes="(min-width: 40rem) 11rem, 92vw"
                         loading="lazy"
                         class="aspect-[16/10] w-full object-cover object-top"
                       />

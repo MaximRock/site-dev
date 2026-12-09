@@ -129,8 +129,6 @@ import Icon from "./Icon.astro";
 </div>
 
 <script>
-  import confetti from "canvas-confetti";
-
   const form = document.getElementById("lead-form") as HTMLFormElement | null;
   const status = document.getElementById("form-status") as HTMLElement | null;
   const success = document.getElementById("form-success") as HTMLElement | null;
@@ -163,7 +161,12 @@ import Icon from "./Icon.astro";
       const colors = ["--color-brand", "--color-deep", "--color-heading"]
         .map((name) => styles.getPropertyValue(name).trim())
         .filter(Boolean);
-      confetti({ particleCount: 80, spread: 70, origin: { y: 0.7 }, colors });
+
+      void import("canvas-confetti")
+        .then(({ default: confetti }) => {
+          confetti({ particleCount: 80, spread: 70, origin: { y: 0.7 }, colors });
+        })
+        .catch(() => {});
     }
   }
 

@@ -1,5 +1,10 @@
 ---
 import "../styles/global.css";
+import interCyrillicFont from "@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2?url";
+import interLatinFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import manropeCyrillicFont from "@fontsource-variable/manrope/files/manrope-cyrillic-wght-normal.woff2?url";
+import manropeLatinFont from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
+import dmSerifLatinFont from "@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2?url";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import MobileFixedCta from "../components/MobileFixedCta.astro";
@@ -88,6 +93,11 @@ const structuredData = [...buildSiteSchema(site), ...pageSchemas];
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" href={interLatinFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={interCyrillicFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={manropeLatinFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={manropeCyrillicFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={dmSerifLatinFont} as="font" type="font/woff2" crossorigin />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />

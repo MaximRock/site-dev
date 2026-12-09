@@ -1,4 +1,5 @@
 ---
+import { Image } from "astro:assets";
 import Layout from "../../layouts/main.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import FinalCta from "../../components/FinalCta.astro";
@@ -10,6 +11,7 @@ import {
   getCase,
   getService,
 } from "../../data/catalog.js";
+import { caseImage } from "../../data/caseImages.js";
 import {
   SITE_URL,
   buildBreadcrumbSchema,
@@ -93,11 +95,11 @@ const jsonLd = [
           showcase && showcaseImage && (
             <figure class="card overflow-hidden lg:mt-8">
               <div class="aspect-[16/10] overflow-hidden bg-section">
-                <img
-                  src={showcaseImage}
+                <Image
+                  src={caseImage(showcaseImage)}
                   alt={`Пример сайта: ${showcase.title}`}
-                  width="1835"
-                  height="950"
+                  widths={[480, 768, 960, 1440]}
+                  sizes="(min-width: 64rem) 30rem, 92vw"
                   loading="eager"
                   class="h-full w-full object-cover object-top"
                 />

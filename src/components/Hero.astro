@@ -1,12 +1,14 @@
 ---
+import { Image, Picture } from "astro:assets";
 import { CASES } from "../data/site.js";
+import { caseImage } from "../data/caseImages.js";
 
 const bakery = CASES.find((item) => item.slug === "pekarnya") ?? CASES[0];
 const school =
   CASES.find((item) => item.slug === "shkola-manikyura") ?? CASES[1] ?? CASES[0];
 
-const mainImage = bakery.desktop[0];
-const phoneImage = school.mobile[0];
+const mainImage = caseImage(bakery.desktop[0]);
+const phoneImage = caseImage(school.mobile[0]);
 ---
 
 <section id="top" class="hero">
@@ -56,11 +58,13 @@ const phoneImage = school.mobile[0];
         aria-label="Смотреть кейсы: пекарня и школа маникюра"
       >
         <figure class="hero__main">
-          <img
+          <Picture
             src={mainImage}
             alt="Сайт пекарни, главный экран"
-            width="1835"
-            height="950"
+            formats={["avif", "webp"]}
+            fallbackFormat="webp"
+            widths={[480, 768, 960, 1440]}
+            sizes="(min-width: 64rem) 27.5rem, 92vw"
             loading="eager"
             fetchpriority="high"
             decoding="async"
@@ -68,11 +72,11 @@ const phoneImage = school.mobile[0];
         </figure>
 
         <figure class="hero__phone">
-          <img
+          <Image
             src={phoneImage}
             alt="Сайт школы маникюра, мобильная версия"
-            width="365"
-            height="790"
+            widths={[182, 365]}
+            sizes="(min-width: 64rem) 8rem, 28vw"
             loading="lazy"
             decoding="async"
           />

@@ -1,10 +1,12 @@
 ---
+import { Image, Picture } from "astro:assets";
 import Layout from "../../layouts/main.astro";
 import Breadcrumbs from "../../components/Breadcrumbs.astro";
 import FinalCta from "../../components/FinalCta.astro";
 import Icon from "../../components/Icon.astro";
 import type { CaseStudy, ServicePage } from "../../data/catalog.js";
 import { CASE_PAGES, caseHref, getService } from "../../data/catalog.js";
+import { caseImage } from "../../data/caseImages.js";
 import {
   SITE_URL,
   buildBreadcrumbSchema,
@@ -124,20 +126,23 @@ const gallery = [
       {
         item.images.desktop[0] ? (
           <figure class="relative mt-10 overflow-hidden rounded-[var(--radius-frame)] border border-edge bg-section">
-            <img
-              src={item.images.desktop[0]}
+            <Picture
+              src={caseImage(item.images.desktop[0])}
               alt={`${item.title}: главный экран для компьютера`}
-              width="1835"
-              height="950"
+              formats={["avif", "webp"]}
+              fallbackFormat="webp"
+              widths={[480, 768, 960, 1440, 1832]}
+              sizes="(min-width: 75rem) 70rem, 92vw"
               loading="eager"
+              fetchpriority="high"
               class="aspect-[16/9] w-full object-cover object-top"
             />
             <div class="absolute bottom-4 right-4 hidden w-28 overflow-hidden rounded-[var(--radius-frame)] border border-edge bg-deep sm:block sm:bottom-6 sm:right-6 sm:w-36 lg:w-44">
-              <img
-                src={item.images.mobile[0]}
+              <Image
+                src={caseImage(item.images.mobile[0])}
                 alt={`${item.title}: мобильная версия`}
-                width="364"
-                height="748"
+                widths={[182, 364]}
+                sizes="(min-width: 64rem) 11rem, 28vw"
                 loading="eager"
                 class="w-full object-cover object-top"
               />
@@ -221,11 +226,15 @@ const gallery = [
             <div class="mt-6 grid gap-4 sm:grid-cols-2">
               {gallery.map((image, index) => (
                 <figure class="card overflow-hidden">
-                  <img
-                    src={image}
+                  <Image
+                    src={caseImage(image)}
                     alt={`${item.title}: экран ${index + 1}`}
-                    width={image.includes("/mobile-") ? "364" : "1835"}
-                    height={image.includes("/mobile-") ? "748" : "950"}
+                    widths={
+                      image.includes("/mobile-")
+                        ? [182, 364]
+                        : [480, 768, 960, 1440]
+                    }
+                    sizes="(min-width: 40rem) 34.5rem, 92vw"
                     loading="lazy"
                     class="w-full object-cover object-top"
                   />

@@ -1,5 +1,7 @@
 ---
+import { Image } from "astro:assets";
 import { CASES, REVIEWS } from "../data/site.js";
+import { caseImage } from "../data/caseImages.js";
 import Icon from "./Icon.astro";
 
 const review = REVIEWS[0];
@@ -67,19 +69,19 @@ const review = REVIEWS[0];
           CASES.map((item, i) => (
             <article class="card case-card" data-case-card>
               <div class="case-media">
-                <img
-                  src={item.desktop[0]}
+                <Image
+                  src={caseImage(item.desktop[0])}
                   alt={`${item.title}: главный экран для компьютера`}
-                  width="1835"
-                  height="950"
+                  widths={[480, 768, 960, 1440]}
+                  sizes="(min-width: 64rem) 34rem, 85vw"
                   loading="lazy"
                 />
                 <figure class="case-phone">
-                  <img
-                    src={item.mobile[0]}
+                  <Image
+                    src={caseImage(item.mobile[0])}
                     alt={`${item.title}: мобильная версия`}
-                    width="364"
-                    height="748"
+                    widths={[182, 364]}
+                    sizes="(min-width: 64rem) 7rem, 15vw"
                     loading="lazy"
                   />
                 </figure>
