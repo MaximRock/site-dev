@@ -1,0 +1,89 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Hero from "../components/Hero.astro";
+import SectionIntro from "../components/SectionIntro.astro";
+import SegmentCard from "../components/SegmentCard.astro";
+import PropertyCard from "../components/PropertyCard.astro";
+import Button from "../components/Button.astro";
+import { ADVANTAGES, SEGMENTS, SITE } from "../data/site";
+import { FEATURED_PROPERTIES } from "../data/properties";
+
+const [featured, ...rest] = FEATURED_PROPERTIES;
+---
+
+<BaseLayout title={SITE.name} description={SITE.description}>
+  <Hero />
+
+  <section class="section" aria-labelledby="segments-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Направления"
+        title="Три рынка, один стандарт"
+        lead="Новостройки, коммерческая и загородная недвижимость: единые требования к объекту, документам и сделке."
+        titleId="segments-title"
+        linkLabel="Весь каталог"
+        linkHref="/catalog/"
+      />
+      <div class="segment-grid">
+        {SEGMENTS.map((segment, index) => (
+          <SegmentCard segment={segment} lead={index === 0} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="featured-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Подборка"
+        title="Объекты недели"
+        lead="Лоты с полными характеристиками и записью на показ."
+        titleId="featured-title"
+        linkLabel="Смотреть всё"
+        linkHref="/catalog/"
+      />
+      <div class="featured-grid">
+        {featured && <PropertyCard property={featured} artVariant="interior" />}
+        <div class="featured-list">
+          {rest.map((property) => (
+            <PropertyCard property={property} variant="row" />
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="advantages-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Подход"
+        title="Что входит в подбор"
+        lead="Проверяем объект до сделки и держим понятный процесс на каждом шаге."
+        titleId="advantages-title"
+      />
+      <div class="advantages-grid">
+        {ADVANTAGES.map((item) => (
+          <article class="advantage">
+            <span class="advantage__num">{item.num}</span>
+            <h3>{item.title}</h3>
+            <p>{item.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band on-dark" aria-labelledby="cta-title">
+    <div class="container cta-band__inner">
+      <div>
+        <h2 id="cta-title">Подберём объект под вашу задачу</h2>
+        <p class="cta-band__note">Оставьте контакт, и мы вернёмся с подборкой под бюджет и срок.</p>
+      </div>
+      <div class="cta-band__actions">
+        <Button href="/contacts/" variant="inverse">
+          Получить подборку
+        </Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

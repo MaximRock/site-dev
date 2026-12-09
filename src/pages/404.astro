@@ -1,0 +1,72 @@
+---
+import Layout from "../layouts/main.astro";
+import Icon from "../components/Icon.astro";
+
+const title = "Страница не найдена | СТИЛЬ и Логика";
+const description =
+  "Страница не найдена. Вернитесь на главную, посмотрите кейсы или выберите формат сайта.";
+
+const links = [
+  { href: "/#services", label: "Форматы сайтов" },
+  { href: "/#cases", label: "Кейсы" },
+  { href: "/#process", label: "Как мы работаем" },
+  { href: "/#contacts", label: "Контакты" },
+];
+---
+
+<Layout
+  title={title}
+  description={description}
+  noindex
+  canonicalPath="/404.html"
+>
+  <section class="section-spacing">
+    <div class="container-x">
+      <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div>
+          <p class="eyebrow mb-4">Ошибка 404</p>
+          <p
+            class="font-serif text-8xl leading-none text-heading sm:text-9xl"
+            aria-hidden="true"
+          >
+            404
+          </p>
+          <h1 class="mt-6">Страница не найдена</h1>
+          <p class="mt-5 max-w-prose text-muted">
+            Возможно, адрес изменился или страница ещё не опубликована. Начните с
+            главной или посмотрите, какие сайты мы делаем.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href="/" class="btn btn-primary">На главную</a>
+            <a href="/#cases" class="btn btn-ghost">Смотреть кейсы</a>
+          </div>
+        </div>
+
+        <div class="card p-6 sm:p-8">
+          <p class="eyebrow">Куда дальше</p>
+          <ul class="mt-5 divide-y divide-line">
+            {
+              links.map((link) => (
+                <li>
+                  <a
+                    href={link.href}
+                    class="flex min-h-11 items-center justify-between gap-4 py-3 text-heading transition hover:text-accent-link focus-visible:text-heading active:text-heading"
+                  >
+                    <span>{link.label}</span>
+                    <Icon name="arrowRight" size={18} />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+          <p class="mt-6 text-sm text-muted">
+            Если нужной страницы нет, напишите, и мы подскажем, с чего начать.
+          </p>
+          <a href="/#contacts" class="btn btn-neutral mt-4 w-full">
+            Обсудить проект
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

@@ -1,0 +1,184 @@
+---
+import Layout from "../../layouts/main.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import FinalCta from "../../components/FinalCta.astro";
+import Icon from "../../components/Icon.astro";
+import { SERVICE_PAGES, serviceHref } from "../../data/catalog.js";
+import {
+  SITE_URL,
+  buildBreadcrumbSchema,
+  buildItemListSchema,
+} from "../../data/seo.js";
+
+const title = "Услуги: разработка сайтов для бизнеса | СТИЛЬ и Логика";
+const description =
+  "Семь форматов: лендинг, сайт-визитка, многостраничный сайт, Tilda, индивидуальный код, редизайн и сайт для малого бизнеса. Цены и сроки.";
+const site = Astro.site ?? new URL(SITE_URL);
+const crumbs = [
+  { name: "Главная", path: "/" },
+  { name: "Услуги", path: "/uslugi/" },
+];
+const jsonLd = [
+  buildBreadcrumbSchema(crumbs, site),
+  buildItemListSchema(
+    SERVICE_PAGES.map((service) => ({
+      name: service.shortTitle,
+      path: serviceHref(service.slug),
+    })),
+    site,
+    "Услуги студии",
+  ),
+];
+---
+
+<Layout
+  title={title}
+  description={description}
+  canonicalPath="/uslugi/"
+  jsonLd={jsonLd}
+>
+  <main class="pt-28 pb-16 lg:pt-36 lg:pb-24">
+    <div class="container-x">
+      <Breadcrumbs
+        items={[
+          { label: "Главная", href: "/" },
+          { label: "Услуги" },
+        ]}
+        class="mb-8"
+      />
+
+      <div class="grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
+        <div>
+          <p class="eyebrow mb-4">Услуги</p>
+          <h1>Сайты для бизнеса: от лендинга до индивидуальной разработки</h1>
+          <p class="mt-6 max-w-2xl text-lg text-muted">
+            Семь форматов под разные задачи и бюджеты. Поможем выбрать не самый
+            большой, а подходящий: без лишних разделов, скрытых работ и
+            необъяснимых сроков.
+          </p>
+          <div class="mt-7 flex flex-wrap gap-3">
+            <a href="#contacts" class="btn btn-primary">
+              Обсудить задачу
+              <Icon name="arrowRight" size={16} />
+            </a>
+            <a href="/keysy/" class="btn btn-ghost">Смотреть кейсы</a>
+          </div>
+        </div>
+
+        <aside class="card p-6 lg:mt-8">
+          <p class="eyebrow mb-4">Коротко</p>
+          <dl class="space-y-4">
+            <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <dt class="text-sm text-muted">Старт</dt>
+              <dd class="font-display font-bold text-heading">от 15 000 ₽</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <dt class="text-sm text-muted">Срок запуска</dt>
+              <dd class="font-display font-bold text-heading">от 7 дней</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4">
+              <dt class="text-sm text-muted">Работа</dt>
+              <dd class="font-display font-bold text-heading">напрямую</dd>
+            </div>
+          </dl>
+          <p class="mt-5 text-sm text-muted">
+            Точную смету считаем после разбора. Состав работ фиксируем до старта.
+          </p>
+        </aside>
+      </div>
+
+      <section class="mt-16" aria-labelledby="services-list">
+        <div class="grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <div>
+            <p class="eyebrow mb-4">Форматы</p>
+            <h2 id="services-list">Выберите подходящий</h2>
+          </div>
+          <p class="max-w-xl text-sm text-muted lg:justify-self-end">
+            Начните с задачи, а не с количества страниц. Если сомневаетесь,
+            приходите на разбор: предложим формат и объясним, почему он подходит.
+          </p>
+        </div>
+
+        <ol class="card mt-8 divide-y divide-line overflow-hidden">
+          {
+            SERVICE_PAGES.map((service, index) => (
+              <li>
+                <a
+                  href={serviceHref(service.slug)}
+                  class="group grid gap-4 p-5 transition hover:bg-card-hover focus-visible:bg-card-hover sm:p-6 md:grid-cols-[auto_1fr_auto] md:items-center"
+                >
+                  <span class="font-display text-xs font-bold tracking-widest text-muted">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="text-xl transition group-hover:text-accent-link">
+                        {service.shortTitle}
+                      </h3>
+                      <span class="chip">{service.term}</span>
+                    </div>
+                    <p class="mt-2 max-w-2xl text-sm text-muted">{service.cardText}</p>
+                    <p class="mt-1.5 text-xs text-muted">{service.audience}</p>
+                  </div>
+                  <div class="flex items-center justify-between gap-4 md:flex-col md:items-end">
+                    <span class="font-display font-bold text-heading">{service.price}</span>
+                    <span
+                      class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-edge text-heading transition group-hover:border-heading group-hover:bg-deep"
+                      aria-hidden="true"
+                    >
+                      <Icon name="arrowRight" size={16} />
+                    </span>
+                  </div>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="mt-16 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start" aria-labelledby="how-to-choose">
+        <div>
+          <p class="eyebrow mb-4">Ориентир</p>
+          <h2 id="how-to-choose">Не знаете, какой формат нужен?</h2>
+          <p class="mt-4 max-w-prose text-muted">
+            Не нужно заранее выбирать между лендингом и многостраничником.
+            Достаточно рассказать, что вы продаёте, кому и какое действие должен
+            совершить посетитель.
+          </p>
+          <a
+            href="#contacts"
+            class="mt-6 inline-flex min-h-11 items-center gap-2 font-display text-sm font-semibold text-accent-link transition hover:text-heading focus-visible:text-heading active:text-heading"
+          >
+            Получить бесплатный разбор
+            <Icon name="arrowRight" size={16} />
+          </a>
+        </div>
+
+        <ol class="space-y-3">
+          <li class="card p-5">
+            <p class="font-display font-bold text-heading">01. Опишите задачу</p>
+            <p class="mt-1 text-sm text-muted">
+              Что продаёте, кому и что должно произойти после визита на сайт.
+            </p>
+          </li>
+          <li class="card p-5">
+            <p class="font-display font-bold text-heading">02. Посмотрите на бюджет</p>
+            <p class="mt-1 text-sm text-muted">
+              Мы предложим формат, который решает задачу сейчас, и оставит место
+              для развития.
+            </p>
+          </li>
+          <li class="card p-5">
+            <p class="font-display font-bold text-heading">03. Начните с малого</p>
+            <p class="mt-1 text-sm text-muted">
+              Если достаточно одной страницы, не нужно собирать большой сайт.
+              Лучше запустить и проверить гипотезу.
+            </p>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <FinalCta />
+  </main>
+</Layout>

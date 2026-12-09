@@ -8,13 +8,21 @@ import Advantages from "../components/Advantages.astro";
 import Mistakes from "../components/Mistakes.astro";
 import Faq from "../components/Faq.astro";
 import FinalCta from "../components/FinalCta.astro";
+import { HOME_META, SITE_URL, buildServiceSchema } from "../data/seo.js";
 
-const title = "Создание сайтов для бизнеса | S|L";
-const description =
-  "Создаём сайты для бизнеса на Tilda и индивидуальном коде. Структура, дизайн, разработка, аналитика и запуск. Бесплатный разбор проекта.";
+const title = HOME_META.title;
+const description = HOME_META.description;
+const site = Astro.site ?? new URL(SITE_URL);
+const jsonLd = buildServiceSchema(site);
 ---
 
-<Layout title={title} description={description}>
+<Layout
+  title={title}
+  description={description}
+  ogTitle={HOME_META.ogTitle}
+  ogDescription={HOME_META.ogDescription}
+  jsonLd={jsonLd}
+>
   <Hero />
   <Cases />
   <Services />

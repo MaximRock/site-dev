@@ -1,0 +1,229 @@
+---
+import Button from "./Button.astro";
+import Field from "./Field.astro";
+import Icon from "./Icon.astro";
+import { withBase } from "../lib/withBase";
+
+interface Props {
+  id: string;
+  source: string;
+  title?: string;
+  note?: string;
+  property?: string;
+  compact?: boolean;
+}
+
+const {
+  id,
+  source,
+  title = "Обсудим вашу задачу",
+  note = "Оставьте контакт, и мы вернёмся с вопросами по объекту.",
+  property,
+  compact = false,
+} = Astro.props;
+---
+
+<form
+  class:list={["lead-form", compact && "lead-form--compact"]}
+  aria-labelledby={`${id}-title`}
+  data-lead-form
+  data-source={source}
+  novalidate
+>
+  {property && <input type="hidden" name="property" value={property} />}
+
+  <div class="lead-form__content" data-form-content>
+    <div class="lead-form__head">
+      <p class="eyebrow">Заявка</p>
+      <h2 id={`${id}-title`}>{title}</h2>
+      <p>{note}</p>
+    </div>
+
+    <div class="lead-form__fields">
+      <Field
+        id={`${id}-name`}
+        name="name"
+        label="Имя"
+        autocomplete="name"
+        placeholder="Как к вам обращаться"
+        required
+        errorId={`${id}-name-error`}
+      />
+      <Field
+        id={`${id}-phone`}
+        name="phone"
+        label="Телефон"
+        type="tel"
+        inputmode="tel"
+        autocomplete="tel"
+        placeholder="+7 900 000-00-00"
+        required
+        errorId={`${id}-phone-error`}
+      />
+      <Field
+        id={`${id}-email`}
+        name="email"
+        label="Почта"
+        type="email"
+        inputmode="email"
+        autocomplete="email"
+        placeholder="name@example.ru"
+        required
+        errorId={`${id}-email-error`}
+      />
+      <Field
+        id={`${id}-message`}
+        name="message"
+        label="Комментарий"
+        placeholder="Бюджет, срок или вопрос по объекту"
+        multiline
+        rows={3}
+        errorId={`${id}-message-error`}
+      />
+    </div>
+
+    <label class="consent">
+      <input
+        class="consent__input"
+        id={`${id}-consent`}
+        name="consent"
+        type="checkbox"
+        required
+        aria-describedby={`${id}-consent-error`}
+      />
+      <span class="consent__box" aria-hidden="true">
+        <Icon name="check" size={14} />
+      </span>
+      <span class="consent__label">
+        Согласен на обработку данных по
+        <a class="link" href={withBase("/privacy/")}>
+          политике
+        </a>
+        .
+      </span>
+    </label>
+    <p class="field-error" id={`${id}-consent-error`} data-field-error="consent" hidden></p>
+
+    <p class="form-status" role="status" aria-live="polite" data-form-status hidden></p>
+
+    <div class="lead-form__actions">
+      <Button type="submit">Отправить заявку</Button>
+      <p class="form-note">Демо-форма: данные не отправляются.</p>
+    </div>
+  </div>
+
+  <div class="form-success" tabindex="-1" data-form-success hidden>
+    <p class="eyebrow">Готово</p>
+    <h3>Заявка отправлена</h3>
+    <p>Это демонстрация. В рабочем проекте здесь появилась бы подтверждённая заявка.</p>
+    <button class="button button--secondary" type="button" data-form-reset>
+      Отправить ещё
+    </button>
+  </div>
+</form>
+
+<script>
+  const forms = document.querySelectorAll<HTMLFormElement>("[data-lead-form]");
+
+  const validators: Record<string, (value: string, form: HTMLFormElement) => string> = {
+    name: (value) => (value.trim().length >= 2 ? "" : "Введите имя."),
+    phone: (value) =>
+      value.replace(/\D/g, "").length >= 10 ? "" : "Введите телефон с кодом города.",
+    email: (value) =>
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value) ? "" : "Введите корректную почту.",
+    consent: (_value, form) =>
+      (form.querySelector<HTMLInputElement>('[name="consent"]')?.checked ?? false)
+        ? ""
+        : "Подтвердите согласие на обработку данных.",
+  };
+
+  const setup = (form: HTMLFormElement) => {
+    const content = form.querySelector<HTMLElement>("[data-form-content]");
+    const success = form.querySelector<HTMLElement>("[data-form-success]");
+    const status = form.querySelector<HTMLElement>("[data-form-status]");
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const reset = form.querySelector<HTMLButtonElement>("[data-form-reset]");
+
+    if (!content || !success || !status || !submit || !reset) return;
+
+    const setError = (name: string, message: string) => {
+      const error = form.querySelector<HTMLElement>(`[data-field-error="${name}"]`);
+      const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
+
+      if (error) {
+        error.textContent = message;
+        error.hidden = !message;
+      }
+      if (input) {
+        input.setAttribute("aria-invalid", message ? "true" : "false");
+      }
+    };
+
+    const validate = () => {
+      const data = new FormData(form);
+      let firstInvalid: HTMLElement | null = null;
+
+      for (const name of ["name", "phone", "email", "consent"]) {
+        const value = String(data.get(name) ?? "");
+        const message = validators[name]?.(value, form) ?? "";
+        setError(name, message);
+        if (message && !firstInvalid) {
+          firstInvalid = form.querySelector<HTMLElement>(`[name="${name}"]`);
+        }
+      }
+
+      return firstInvalid;
+    };
+
+    form.addEventListener("input", (event) => {
+      const target = event.target as HTMLInputElement | HTMLTextAreaElement;
+      if (target.name && validators[target.name]) setError(target.name, "");
+    });
+
+    form.addEventListener("change", (event) => {
+      const target = event.target as HTMLInputElement;
+      if (target.name && validators[target.name]) setError(target.name, "");
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const firstInvalid = validate();
+
+      if (firstInvalid) {
+        status.textContent = "Проверьте выделенные поля.";
+        status.hidden = false;
+        firstInvalid.focus();
+        return;
+      }
+
+      status.hidden = true;
+      submit.disabled = true;
+      submit.dataset.loading = "true";
+      submit.textContent = "Отправляем...";
+
+      window.setTimeout(() => {
+        content.hidden = true;
+        success.hidden = false;
+        success.focus();
+      }, 650);
+    });
+
+    reset.addEventListener("click", () => {
+      form.reset();
+      successfulReset();
+    });
+
+    const successfulReset = () => {
+      for (const name of ["name", "phone", "email", "consent"]) setError(name, "");
+      status.hidden = true;
+      submit.disabled = false;
+      delete submit.dataset.loading;
+      submit.textContent = "Отправить заявку";
+      success.hidden = true;
+      content.hidden = false;
+      form.querySelector<HTMLElement>('[name="name"]')?.focus();
+    };
+  };
+
+  forms.forEach(setup);
+</script>

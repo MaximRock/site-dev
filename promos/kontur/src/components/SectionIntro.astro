@@ -1,0 +1,28 @@
+---
+import { withBase } from "../lib/withBase";
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  lead?: string;
+  titleId?: string;
+  linkLabel?: string;
+  linkHref?: string;
+}
+
+const { eyebrow, title, lead, titleId, linkLabel, linkHref } = Astro.props;
+---
+
+<header class="section-head">
+  <div class="section-head__copy">
+    <p class="eyebrow">{eyebrow}</p>
+    <h2 id={titleId}>{title}</h2>
+    {lead && <p class="lead section-head__lead">{lead}</p>}
+  </div>
+  {linkLabel && linkHref && (
+    <a class="section-head__link" href={withBase(linkHref)}>
+      {linkLabel}
+      <span aria-hidden="true">→</span>
+    </a>
+  )}
+</header>

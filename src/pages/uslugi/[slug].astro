@@ -1,0 +1,290 @@
+---
+import Layout from "../../layouts/main.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import FinalCta from "../../components/FinalCta.astro";
+import Icon from "../../components/Icon.astro";
+import type { ServicePage } from "../../data/catalog.js";
+import {
+  SERVICE_PAGES,
+  caseHref,
+  getCase,
+  getService,
+} from "../../data/catalog.js";
+import {
+  SITE_URL,
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  buildServiceDetailSchema,
+} from "../../data/seo.js";
+
+export function getStaticPaths() {
+  return SERVICE_PAGES.map((service) => ({
+    params: { slug: service.slug },
+    props: { service },
+  }));
+}
+
+const { service } = Astro.props as { service: ServicePage };
+const site = Astro.site ?? new URL(SITE_URL);
+const showcase = getCase(service.caseSlug);
+const showcaseImage = showcase?.images.desktop[1] ?? showcase?.images.desktop[0];
+const relatedServices = service.related
+  .map((slug) => getService(slug))
+  .filter((item): item is ServicePage => Boolean(item));
+const crumbs = [
+  { name: "Главная", path: "/" },
+  { name: "Услуги", path: "/uslugi/" },
+  { name: service.shortTitle, path: `/uslugi/${service.slug}/` },
+];
+const jsonLd = [
+  buildBreadcrumbSchema(crumbs, site),
+  buildServiceDetailSchema(
+    {
+      name: service.title,
+      description: service.schemaDescription,
+      path: `/uslugi/${service.slug}/`,
+      serviceType: service.serviceType,
+    },
+    site,
+  ),
+  buildFaqSchema(service.faq),
+];
+---
+
+<Layout
+  title={service.metaTitle}
+  description={service.metaDescription}
+  canonicalPath={`/uslugi/${service.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="pt-28 pb-16 lg:pt-36 lg:pb-24">
+    <div class="container-x">
+      <Breadcrumbs
+        items={[
+          { label: "Главная", href: "/" },
+          { label: "Услуги", href: "/uslugi/" },
+          { label: service.shortTitle },
+        ]}
+        class="mb-8"
+      />
+
+      <div class="grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
+        <div>
+          <p class="eyebrow mb-4">Услуга</p>
+          <h1>{service.title}</h1>
+          <p class="mt-6 max-w-2xl text-lg text-muted">{service.lead}</p>
+
+          <div class="mt-7 flex flex-wrap gap-2">
+            <span class="chip">{service.price}</span>
+            <span class="chip">{service.term}</span>
+            <span class="chip">{service.audience}</span>
+          </div>
+
+          <div class="mt-7 flex flex-wrap gap-3">
+            <a href="#contacts" class="btn btn-primary">
+              Обсудить задачу
+              <Icon name="arrowRight" size={16} />
+            </a>
+            <a href="/uslugi/" class="btn btn-ghost">Все услуги</a>
+          </div>
+        </div>
+
+        {
+          showcase && showcaseImage && (
+            <figure class="card overflow-hidden lg:mt-8">
+              <div class="aspect-[16/10] overflow-hidden bg-section">
+                <img
+                  src={showcaseImage}
+                  alt={`Пример сайта: ${showcase.title}`}
+                  width="1835"
+                  height="950"
+                  loading="eager"
+                  class="h-full w-full object-cover object-top"
+                />
+              </div>
+              <figcaption class="p-5 sm:p-6">
+                <p class="eyebrow mb-2">Пример</p>
+                <p class="font-display font-bold text-heading">{showcase.title}</p>
+                <p class="mt-1 text-sm text-muted">{service.showcaseNote}</p>
+                <a
+                  href={caseHref(showcase.slug)}
+                  class="mt-4 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent-link transition hover:text-heading focus-visible:text-heading active:text-heading"
+                >
+                  Смотреть кейс
+                  <Icon name="arrowRight" size={14} />
+                </a>
+              </figcaption>
+            </figure>
+          )
+        }
+      </div>
+
+      <section class="mt-16 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start" aria-labelledby="best-for">
+        <div>
+          <p class="eyebrow mb-4">Кому подходит</p>
+          <h2 id="best-for">Когда этот формат уместен</h2>
+          <p class="mt-4 max-w-prose text-muted">
+            Не пытаемся продать самый большой сайт. Если задача решается
+            проще, скажем об этом прямо.
+          </p>
+        </div>
+
+        <ul class="grid gap-3 sm:grid-cols-2">
+          {
+            service.bestFor.map((item) => (
+              <li class="card flex items-start gap-3 p-4">
+                <Icon name="check" size={18} class="mt-0.5 shrink-0 text-accent" />
+                <span class="text-sm text-body">{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="mt-16" aria-labelledby="included">
+        <div class="grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+          <div>
+            <p class="eyebrow mb-4">Состав работы</p>
+            <h2 id="included">Что входит</h2>
+          </div>
+          <p class="max-w-xl text-sm text-muted lg:justify-self-end">
+            Состав фиксируем до старта. Если нужен дополнительный раздел или
+            интеграция, это будет отдельным пунктом сметы, а не сюрпризом в конце.
+          </p>
+        </div>
+
+        <ol class="mt-8 divide-y divide-line border-y border-line">
+          {
+            service.includes.map((item, index) => (
+              <li class="grid gap-3 py-5 sm:grid-cols-[auto_1fr] sm:gap-6">
+                <span class="font-display text-xs font-bold tracking-widest text-muted">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <h3 class="text-lg">{item.title}</h3>
+                  <p class="mt-1 max-w-2xl text-sm text-muted">{item.text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="mt-16 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-start" aria-labelledby="outcomes">
+        <div class="card p-6 sm:p-8">
+          <p class="eyebrow mb-4">Результат</p>
+          <h2 id="outcomes">Что вы получите</h2>
+          <ul class="mt-6 space-y-3">
+            {
+              service.outcomes.map((item) => (
+                <li class="flex items-start gap-3">
+                  <Icon name="check" size={18} class="mt-0.5 shrink-0 text-accent" />
+                  <span class="text-body">{item}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <div class="lg:pt-6">
+          <p class="eyebrow mb-4">Стоимость и сроки</p>
+          <dl class="space-y-4">
+            <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <dt class="text-sm text-muted">Стоимость</dt>
+              <dd class="font-display font-bold text-heading">{service.price}</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+              <dt class="text-sm text-muted">Срок</dt>
+              <dd class="font-display font-bold text-heading">{service.term}</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-4">
+              <dt class="text-sm text-muted">Формат</dt>
+              <dd class="font-display font-bold text-heading">напрямую со студией</dd>
+            </div>
+          </dl>
+          <p class="mt-5 text-sm text-muted">
+            Точная стоимость зависит от структуры, количества страниц и
+            функционала. Смету и состав работ согласуем до старта.
+          </p>
+        </div>
+      </section>
+
+      <section class="mt-16" aria-labelledby="process">
+        <p class="eyebrow mb-4">Как проходит работа</p>
+        <h2 id="process">Четыре шага без сюрпризов</h2>
+
+        <ol class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {
+            service.process.map((step, index) => (
+              <li class="border-t-2 border-accent pt-4">
+                <p class="font-display text-xs font-bold tracking-widest text-muted">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <h3 class="mt-2 text-lg">{step.title}</h3>
+                <p class="mt-2 text-sm text-muted">{step.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="mt-16 grid gap-8 lg:grid-cols-[0.65fr_1.35fr] lg:items-start" aria-labelledby="faq">
+        <div>
+          <p class="eyebrow mb-4">FAQ</p>
+          <h2 id="faq">Частые вопросы</h2>
+          <p class="mt-4 max-w-prose text-muted">
+            Если не нашли ответ, напишите нам. Уточним детали и предложим
+            следующий шаг.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          {
+            service.faq.map((item) => (
+              <details class="faq-item card overflow-hidden hover:bg-card-hover" name="faq">
+                <summary class="flex items-center justify-between gap-4 p-6">
+                  <h3 class="text-base sm:text-lg">{item.q}</h3>
+                  <span class="faq-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-edge text-accent2">
+                    <Icon name="chevron" size={18} />
+                  </span>
+                </summary>
+                <p class="max-w-prose px-6 pb-6 text-muted">{item.a}</p>
+              </details>
+            ))
+          }
+        </div>
+      </section>
+
+      {
+        relatedServices.length > 0 && (
+          <section class="mt-16" aria-labelledby="related-services">
+            <p class="eyebrow mb-4">Другие форматы</p>
+            <h2 id="related-services">Что ещё может подойти</h2>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              {relatedServices.map((item) => (
+                <a
+                  href={`/uslugi/${item.slug}/`}
+                  class="card group flex flex-col p-5 transition hover:bg-card-hover"
+                >
+                  <span class="font-display text-xs font-bold tracking-widest text-muted">
+                    Услуга
+                  </span>
+                  <span class="mt-2 font-display text-xl font-bold text-heading transition group-hover:text-accent-link">
+                    {item.shortTitle}
+                  </span>
+                  <span class="mt-2 text-sm text-muted">{item.cardText}</span>
+                  <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-link">
+                    Подробнее
+                    <Icon name="arrowRight" size={14} />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )
+      }
+    </div>
+
+    <FinalCta />
+  </main>
+</Layout>

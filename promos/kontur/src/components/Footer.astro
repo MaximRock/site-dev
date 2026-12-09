@@ -1,0 +1,86 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import { CONTACTS, DEMO_NOTE, LEGAL_LINKS, NAV, SEGMENTS } from "../data/site";
+import { withBase } from "../lib/withBase";
+---
+
+<footer class="site-footer">
+  <div class="container footer-top">
+    <div class="footer-brand">
+      <Logo inverse />
+      <p class="footer-brand__text">
+        Подбор и сопровождение сделок с новостройками, коммерческой и загородной недвижимостью.
+      </p>
+      <p class="footer-demo">{DEMO_NOTE}</p>
+    </div>
+
+    <nav class="footer-col" aria-label="Разделы сайта">
+      <h2 class="footer-col__title">Разделы</h2>
+      <ul class="footer-list" role="list">
+        {NAV.map((item) => (
+          <li>
+            <a class="footer-link" href={withBase(item.href)}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <nav class="footer-col" aria-label="Сегменты недвижимости">
+      <h2 class="footer-col__title">Сегменты</h2>
+      <ul class="footer-list" role="list">
+        {SEGMENTS.map((segment) => (
+          <li>
+            <a class="footer-link" href={withBase(segment.href)}>
+              {segment.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="footer-col">
+      <h2 class="footer-col__title">Контакты</h2>
+      <ul class="footer-list" role="list">
+        <li>
+          <a class="footer-link" href={CONTACTS.phoneUrl}>
+            <Icon name="phone" size={18} />
+            {CONTACTS.phone}
+          </a>
+        </li>
+        <li>
+          <a class="footer-link" href={CONTACTS.emailUrl}>
+            <Icon name="mail" size={18} />
+            {CONTACTS.email}
+          </a>
+        </li>
+        <li>
+          <a class="footer-link" href={CONTACTS.telegram} rel="noopener noreferrer" target="_blank">
+            <Icon name="send" size={18} />
+            {CONTACTS.telegramLabel}
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="footer-col__title">Документы</h2>
+      <ul class="footer-list" role="list">
+        {LEGAL_LINKS.map((item) => (
+          <li>
+            <a class="footer-link" href={withBase(item.href)}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <p>© 2026 Контур</p>
+    <p>{DEMO_NOTE}</p>
+  </div>
+</footer>

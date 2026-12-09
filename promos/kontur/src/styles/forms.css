@@ -1,0 +1,193 @@
+/* Forms */
+
+.field--area {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+.lead-form {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: var(--space-6);
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  padding: var(--space-6);
+}
+
+.lead-form__content {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.lead-form__head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lead-form__head h2 {
+  font-size: var(--font-size-2xl);
+}
+
+.lead-form__head p:not(.eyebrow) {
+  max-width: var(--font-measure-body);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.lead-form__fields {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field-error {
+  margin-top: var(--space-2);
+  color: var(--color-status-danger);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.consent {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--size-tap);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  line-height: 1.45;
+  padding-block: var(--space-1);
+}
+
+.consent__input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: var(--size-tap);
+  height: var(--size-tap);
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.consent__box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: 0.25rem;
+  background: var(--color-surface-card);
+  color: var(--color-action-on-primary);
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.consent__box .icon {
+  opacity: 0;
+}
+
+.consent:hover .consent__box {
+  border-color: var(--color-text-secondary);
+}
+
+.consent__input:focus-visible + .consent__box {
+  outline: var(--border-focus-width) solid var(--color-focus-ring);
+  outline-offset: var(--border-focus-offset);
+}
+
+.consent__input:checked + .consent__box {
+  border-color: var(--color-action-primary);
+  background: var(--color-action-primary);
+}
+
+.consent__input:checked + .consent__box .icon {
+  opacity: 1;
+}
+
+.consent__input[aria-invalid="true"] + .consent__box {
+  border-color: var(--color-status-danger);
+}
+
+.consent__label {
+  max-width: 38ch;
+}
+
+.form-status {
+  border: var(--border-hairline) solid
+    color-mix(in srgb, var(--color-status-danger) 40%, var(--color-border-default));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--color-status-danger) 8%, var(--color-surface-card));
+  color: var(--color-status-danger);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-3) var(--space-4);
+}
+
+.lead-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.form-note {
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+}
+
+.form-success {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-subtle);
+  padding: var(--space-6);
+}
+
+.form-success h3 {
+  font-size: var(--font-size-2xl);
+}
+
+.form-success p:not(.eyebrow) {
+  max-width: var(--font-measure-body);
+  color: var(--color-text-secondary);
+}
+
+.form-success .button {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 48rem) {
+  .lead-form {
+    padding: var(--space-8);
+  }
+
+  .lead-form__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  .lead-form__fields > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  .property-aside .lead-form__fields,
+  .contact-form .lead-form__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .property-aside .lead-form__fields > :nth-child(4),
+  .contact-form .lead-form__fields > :nth-child(4) {
+    grid-column: auto;
+  }
+}

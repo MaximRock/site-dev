@@ -1,0 +1,441 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Button from "../../components/Button.astro";
+import FilterListbox from "../../components/FilterListbox.astro";
+import Icon from "../../components/Icon.astro";
+import PropertyCard from "../../components/PropertyCard.astro";
+import { PROPERTIES } from "../../data/properties";
+import {
+  AREA_OPTIONS,
+  BUDGET_OPTIONS,
+  DEFAULT_FILTERS,
+  ROOM_OPTIONS,
+  SORT_OPTIONS,
+  TYPE_OPTIONS,
+  getCityOptions,
+} from "../../lib/filters";
+import { formatPriceCompact, pluralizeRu } from "../../lib/format";
+import { withBase } from "../../lib/withBase";
+
+const total = PROPERTIES.length;
+const leadProperty = PROPERTIES[0]!;
+const restProperties = PROPERTIES.slice(1);
+const cities = [...new Set(PROPERTIES.map((property) => property.city))];
+const cityOptions = getCityOptions(cities);
+const minPrice = Math.min(...PROPERTIES.map((property) => property.priceFrom));
+const segments = new Set(PROPERTIES.map((property) => property.type)).size;
+const countLabel = (count: number) =>
+  `${count} ${pluralizeRu(count, "объект", "объекта", "объектов")}`;
+
+const typeIcons = {
+  all: "building",
+  newbuild: "building",
+  commercial: "briefcase",
+  country: "house",
+} as const;
+---
+
+<BaseLayout
+  title="Каталог объектов"
+  description="Каталог новостроек, коммерческих помещений и загородных домов: фильтры по типу, бюджету, комнатности, площади и городу."
+>
+  <section class="catalog-hero" aria-labelledby="catalog-title">
+    <div class="container">
+      <nav class="breadcrumbs" aria-label="Хлебные крошки">
+        <a href={withBase("/")}>Главная</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Каталог</span>
+      </nav>
+
+      <div class="catalog-hero__grid">
+        <div class="catalog-hero__copy">
+          <p class="eyebrow">Каталог · {countLabel(total)}</p>
+          <h1 id="catalog-title">
+            Объекты <span class="accent">в продаже</span>
+          </h1>
+          <p class="lead">
+            Подберите лот по типу, бюджету, комнатности и площади. Все объекты доступны для показа,
+            а подборку можно уточнить с брокером.
+          </p>
+        </div>
+
+        <dl class="catalog-stats">
+          <div>
+            <dt>Объектов</dt>
+            <dd>{String(total).padStart(2, "0")}</dd>
+          </div>
+          <div>
+            <dt>Сегментов</dt>
+            <dd>{String(segments).padStart(2, "0")}</dd>
+          </div>
+          <div>
+            <dt>Цена от</dt>
+            <dd>{formatPriceCompact(minPrice).replace("от ", "")}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section catalog-section" aria-labelledby="catalog-list-title">
+    <div class="container">
+      <div class="catalog-layout">
+        <form class="catalog-filters" data-catalog-form aria-labelledby="catalog-list-title">
+          <div class="catalog-filters__head">
+            <h2 id="catalog-list-title">Фильтры</h2>
+            <button class="link-button" type="button" data-catalog-reset>
+              Сбросить
+            </button>
+          </div>
+
+          <fieldset class="filter-group">
+            <legend>Тип объекта</legend>
+            <div class="filter-type-grid">
+              {TYPE_OPTIONS.map((option) => (
+                <label class="filter-type">
+                  <input
+                    class="filter-type__input"
+                    type="radio"
+                    name="type"
+                    value={option.value}
+                    checked={option.value === DEFAULT_FILTERS.type}
+                  />
+                  <span class="filter-type__body">
+                    <Icon name={typeIcons[option.value]} size={20} />
+                    <span>{option.label}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Бюджет</legend>
+            <FilterListbox
+              id="filter-budget"
+              name="budget"
+              label="Бюджет"
+              options={BUDGET_OPTIONS}
+              value="all"
+            />
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Комнатность</legend>
+            <div class="filter-chips">
+              {ROOM_OPTIONS.map((option) => (
+                <label class="filter-chip">
+                  <input
+                    class="filter-chip__input"
+                    type="radio"
+                    name="rooms"
+                    value={option.value}
+                    checked={option.value === DEFAULT_FILTERS.rooms}
+                  />
+                  <span class="filter-chip__label">{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Площадь</legend>
+            <div class="filter-chips">
+              {AREA_OPTIONS.map((option) => (
+                <label class="filter-chip">
+                  <input
+                    class="filter-chip__input"
+                    type="radio"
+                    name="area"
+                    value={option.value}
+                    checked={option.value === DEFAULT_FILTERS.area}
+                  />
+                  <span class="filter-chip__label">{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset class="filter-group">
+            <legend>Город</legend>
+            <FilterListbox
+              id="filter-city"
+              name="city"
+              label="Город"
+              options={cityOptions}
+              value="all"
+            />
+          </fieldset>
+        </form>
+
+        <div class="catalog-results">
+          <div class="catalog-results__bar">
+            <p class="catalog-count" data-catalog-count aria-live="polite">
+              {countLabel(total)}
+            </p>
+            <div class="catalog-sort" data-catalog-sort>
+              <span class="catalog-sort__label">Сортировка</span>
+              <FilterListbox
+                id="catalog-sort"
+                name="sort"
+                label="Сортировка"
+                options={SORT_OPTIONS}
+                value="featured"
+                align="end"
+              />
+            </div>
+          </div>
+
+          <section class="catalog-lead" data-catalog-lead aria-labelledby="catalog-lead-title">
+            <div class="catalog-lead__head">
+              <h2 id="catalog-lead-title">Выбор редакции</h2>
+              <p>Объект, с которого стоит начать знакомство с каталогом.</p>
+            </div>
+            <PropertyCard property={leadProperty} order={0} />
+          </section>
+
+          <section class="catalog-grid-wrap" aria-labelledby="catalog-grid-title">
+            <h2 class="visually-hidden" id="catalog-grid-title">
+              Ещё объекты
+            </h2>
+            <div class="property-grid catalog-grid" data-catalog-grid>
+              {restProperties.map((property, index) => (
+                <PropertyCard property={property} order={index + 1} />
+              ))}
+            </div>
+          </section>
+
+          <div class="catalog-empty" data-catalog-empty hidden>
+            <p class="eyebrow">Ничего не найдено</p>
+            <h2>Снимите один фильтр</h2>
+            <p>Попробуйте расширить бюджет, площадь или выбрать другой город.</p>
+            <button class="button button--secondary" type="button" data-catalog-reset>
+              Сбросить фильтры
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band on-dark" aria-labelledby="catalog-cta-title">
+    <div class="container cta-band__inner">
+      <div>
+        <h2 id="catalog-cta-title">Не нашли подходящий лот?</h2>
+        <p class="cta-band__note">
+          Соберём короткий список под ваш бюджет и срок, включая объекты вне публичного каталога.
+        </p>
+      </div>
+      <div class="cta-band__actions">
+        <Button href="/contacts/" variant="inverse">
+          Обсудить задачу
+        </Button>
+        <a class="cta-band__link" href="tel:+74950000000">
+          +7 495 000-00-00
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>("[data-catalog-form]");
+    const count = document.querySelector<HTMLElement>("[data-catalog-count]");
+    const grid = document.querySelector<HTMLElement>("[data-catalog-grid]");
+    const lead = document.querySelector<HTMLElement>("[data-catalog-lead]");
+    const empty = document.querySelector<HTMLElement>("[data-catalog-empty]");
+    const sortRoot = document.querySelector<HTMLElement>("[data-catalog-sort] [data-listbox]");
+
+    if (!form || !count || !grid || !lead || !empty || !sortRoot) {
+      throw new Error("Catalog controls are missing");
+    }
+
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-property-card]"));
+    const leadCard = lead.querySelector<HTMLElement>("[data-property-card]");
+    const gridCards = Array.from(grid.querySelectorAll<HTMLElement>("[data-property-card]"));
+
+    const plural = (value: number, one: string, few: string, many: string) => {
+      const abs = Math.abs(value) % 100;
+      const last = abs % 10;
+      if (abs > 10 && abs < 20) return many;
+      if (last > 1 && last < 5) return few;
+      if (last === 1) return one;
+      return many;
+    };
+
+    const countText = (value: number) =>
+      `${value} ${plural(value, "объект", "объекта", "объектов")}`;
+
+    const radioValue = (name: string) =>
+      form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "all";
+
+    const listboxValue = (name: string) =>
+      form.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value ?? "all";
+
+    const sortValue = () =>
+      sortRoot.querySelector<HTMLInputElement>('[name="sort"]')?.value ?? "featured";
+
+    const numberValue = (card: HTMLElement, key: string) => Number(card.dataset[key] ?? 0);
+
+    const accepts = (card: HTMLElement) => {
+      const type = radioValue("type");
+      const budget = listboxValue("budget");
+      const rooms = radioValue("rooms");
+      const area = radioValue("area");
+      const city = listboxValue("city");
+      const price = numberValue(card, "price");
+      const areaFrom = numberValue(card, "areaFrom");
+      const areaTo = numberValue(card, "areaTo");
+
+      if (type !== "all" && card.dataset.type !== type) return false;
+      if (city !== "all" && card.dataset.city !== city) return false;
+
+      const roomBands = card.dataset.rooms?.split(",") ?? [];
+      if (rooms !== "all" && !roomBands.includes(rooms)) return false;
+
+      if (budget === "under-12" && price >= 12_000_000) return false;
+      if (budget === "12-20" && (price < 12_000_000 || price >= 20_000_000)) return false;
+      if (budget === "over-20" && price < 20_000_000) return false;
+
+      if (area === "to-60" && areaFrom > 60) return false;
+      if (area === "60-120" && (areaTo < 60 || areaFrom > 120)) return false;
+      if (area === "from-120" && areaTo < 120) return false;
+
+      return true;
+    };
+
+    const sortCards = () => {
+      const sort = sortValue();
+      const ordered = [...gridCards].sort((a, b) => {
+        if (sort === "price-asc") return numberValue(a, "price") - numberValue(b, "price");
+        if (sort === "price-desc") return numberValue(b, "price") - numberValue(a, "price");
+        if (sort === "area-desc") {
+          return numberValue(b, "areaTo") - numberValue(a, "areaTo");
+        }
+        return numberValue(a, "order") - numberValue(b, "order");
+      });
+      for (const card of ordered) grid!.append(card);
+    };
+
+    const syncUrl = () => {
+      const params = new URLSearchParams();
+      const type = radioValue("type");
+      const rooms = radioValue("rooms");
+      const area = radioValue("area");
+      const budget = listboxValue("budget");
+      const city = listboxValue("city");
+      const sort = sortValue();
+
+      if (type !== "all") params.set("type", type);
+      if (rooms !== "all") params.set("rooms", rooms);
+      if (area !== "all") params.set("area", area);
+      if (budget !== "all") params.set("budget", budget);
+      if (city !== "all") params.set("city", city);
+      if (sort !== "featured") params.set("sort", sort);
+
+      const query = params.toString();
+      history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
+    };
+
+    const apply = (updateUrl = true) => {
+      let visible = 0;
+      let gridVisible = 0;
+
+      for (const card of cards) {
+        const match = accepts(card);
+        card.hidden = !match;
+        if (match) {
+          visible += 1;
+          if (card !== leadCard) gridVisible += 1;
+        }
+      }
+
+      if (leadCard) lead.hidden = leadCard.hidden;
+      grid.parentElement!.hidden = gridVisible === 0;
+      empty.hidden = visible !== 0;
+      count.textContent = countText(visible);
+      sortCards();
+      if (updateUrl) syncUrl();
+    };
+
+    const setRadio = (name: string, value: string) => {
+      const input = form.querySelector<HTMLInputElement>(
+        `input[name="${name}"][value="${CSS.escape(value)}"]`,
+      );
+      if (input) input.checked = true;
+    };
+
+    const setListbox = (name: string, value: string) => {
+      const input = form.querySelector<HTMLInputElement>(`input[name="${name}"]`);
+      const root = input?.closest<HTMLElement>("[data-listbox]");
+      const option = root?.querySelector<HTMLElement>(
+        `[role="option"][data-value="${CSS.escape(value)}"]`,
+      );
+      if (!input || !root || !option) return;
+
+      for (const item of root.querySelectorAll<HTMLElement>('[role="option"]')) {
+        item.setAttribute("aria-selected", String(item === option));
+      }
+      input.value = value;
+      const label = root.querySelector<HTMLElement>("[data-listbox-value]");
+      if (label) label.textContent = option.textContent?.trim() ?? "";
+      root.dispatchEvent(new CustomEvent("listbox:set", { detail: value }));
+    };
+
+    const setSort = (value: string) => {
+      const input = sortRoot.querySelector<HTMLInputElement>('[name="sort"]');
+      const option = sortRoot.querySelector<HTMLElement>(
+        `[role="option"][data-value="${CSS.escape(value)}"]`,
+      );
+      if (!input || !option) return;
+
+      for (const item of sortRoot.querySelectorAll<HTMLElement>('[role="option"]')) {
+        item.setAttribute("aria-selected", String(item === option));
+      }
+      input.value = value;
+      const label = sortRoot.querySelector<HTMLElement>("[data-listbox-value]");
+      if (label) label.textContent = option.textContent?.trim() ?? "";
+      sortRoot.dispatchEvent(new CustomEvent("listbox:set", { detail: value }));
+    };
+
+    const reset = () => {
+      form.reset();
+      setListbox("budget", "all");
+      setListbox("city", "all");
+      setSort("featured");
+      apply();
+    };
+
+    const params = new URLSearchParams(location.search);
+    const validValue = (name: string, value: string | null) => {
+      if (!value) return false;
+      const escaped = CSS.escape(value);
+      return Boolean(
+        form.querySelector(`input[name="${name}"][value="${escaped}"]`) ||
+        form.querySelector(`[role="option"][data-value="${escaped}"]`) ||
+        sortRoot.querySelector(`[role="option"][data-value="${escaped}"]`),
+      );
+    };
+
+    for (const name of ["type", "rooms", "area"]) {
+      const value = params.get(name);
+      if (value && validValue(name, value)) setRadio(name, value);
+    }
+
+    for (const name of ["budget", "city"]) {
+      const value = params.get(name);
+      if (value && validValue(name, value)) setListbox(name, value);
+    }
+
+    const sortParam = params.get("sort");
+    if (sortParam && validValue("sort", sortParam)) setSort(sortParam);
+
+    form.addEventListener("change", () => apply());
+    form.addEventListener("filterchange", () => apply());
+    sortRoot.addEventListener("filterchange", () => apply());
+    for (const button of document.querySelectorAll<HTMLButtonElement>("[data-catalog-reset]")) {
+      button.addEventListener("click", reset);
+    }
+
+    apply(false);
+  </script>
+</BaseLayout>

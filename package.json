@@ -10,7 +10,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",
-    "astro": "astro"
+    "astro": "astro",
+    "seo:assets": "node scripts/build-seo-assets.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^7.0.5",

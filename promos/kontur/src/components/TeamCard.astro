@@ -1,0 +1,48 @@
+---
+import { Image } from "astro:assets";
+import { PHOTOS } from "../data/media";
+import type { TeamMember } from "../data/team";
+
+interface Props {
+  member: TeamMember;
+  variant?: "lead" | "compact";
+}
+
+const { member, variant = "compact" } = Astro.props;
+const photo = member.photo ? PHOTOS[member.photo] : undefined;
+const initial = member.name.trim().charAt(0);
+---
+
+<article class:list={["team-card", `team-card--${variant}`]}>
+  <div class="team-card__media">
+    {photo ? (
+      <Image
+        class="team-card__image"
+        src={photo.src}
+        alt={photo.alt}
+        widths={[320, 480, 640, 800, 960]}
+        sizes={
+          variant === "lead"
+            ? "(min-width: 64rem) 30rem, (min-width: 48rem) 40vw, 100vw"
+            : "(min-width: 80rem) 18rem, (min-width: 48rem) 45vw, 100vw"
+        }
+        loading={variant === "lead" ? "eager" : "lazy"}
+      />
+    ) : (
+      <div class="team-card__monogram" aria-hidden="true">
+        <span>{initial}</span>
+      </div>
+    )}
+  </div>
+
+  <div class="team-card__body">
+    <p class="team-card__role">{member.role}</p>
+    {variant === "lead" ? (
+      <h2 class="team-card__name">{member.name}</h2>
+    ) : (
+      <h3 class="team-card__name">{member.name}</h3>
+    )}
+    {variant === "lead" && <p class="team-card__bio">{member.bio}</p>}
+    <p class="team-card__focus">{member.focus}</p>
+  </div>
+</article>

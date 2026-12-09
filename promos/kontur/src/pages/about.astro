@@ -1,0 +1,176 @@
+---
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionIntro from "../components/SectionIntro.astro";
+import { PHOTOS } from "../data/media";
+import { PROPERTIES } from "../data/properties";
+import { SEGMENTS } from "../data/site";
+import { withBase } from "../lib/withBase";
+
+const cities = new Set(PROPERTIES.map((property) => property.city));
+const stats = [
+  { value: String(PROPERTIES.length), label: "объектов" },
+  { value: String(SEGMENTS.length), label: "сегмента" },
+  { value: String(cities.size), label: "городов" },
+  { value: "1", label: "команда" },
+];
+
+const principles = [
+  {
+    num: "01",
+    title: "Сначала задача",
+    text: "Начинаем с бюджета, срока и сценария жизни, а не с витрины объектов.",
+  },
+  {
+    num: "02",
+    title: "Понятные данные",
+    text: "Площадь, статус, цена и расположение указаны в одном формате для всех лотов.",
+  },
+  {
+    num: "03",
+    title: "Один проводник",
+    text: "Задачу ведёт один человек, который остаётся на связи до передачи объекта.",
+  },
+  {
+    num: "04",
+    title: "Спокойный темп",
+    text: "Показываем столько вариантов, сколько нужно для решения, а не для отчёта.",
+  },
+];
+
+const process = [
+  {
+    title: "Запрос",
+    text: "Фиксируем задачу, бюджет и срок. Определяем, какие характеристики действительно важны.",
+  },
+  {
+    title: "Короткий список",
+    text: "Собираем 3-5 объектов с полными данными и сравнением по ключевым параметрам.",
+  },
+  {
+    title: "Показ и проверка",
+    text: "Организуем просмотр, проверяем документы и отвечаем на вопросы по объекту.",
+  },
+  {
+    title: "Сделка",
+    text: "Сопровождаем договор, расчёты и регистрацию. Остаёмся на связи после передачи ключей.",
+  },
+];
+
+const studioPhoto = PHOTOS["studio-office"];
+---
+
+<BaseLayout
+  title="О проекте"
+  description="Контур - демо-проект студии Style | Logic: каталог недвижимости с ясной структурой, точными данными и спокойным дизайном."
+>
+  <PageHeader
+    eyebrow="О проекте"
+    title="Точный подход к недвижимости"
+    lead="Контур показывает, как может выглядеть каталог недвижимости с ясной структурой, спокойной типографикой и вниманием к деталям."
+  >
+    <ul class="page-stats" role="list">
+      {stats.map((stat) => (
+        <li>
+          <strong>{stat.value}</strong>
+          <span>{stat.label}</span>
+        </li>
+      ))}
+    </ul>
+  </PageHeader>
+
+  <section class="section section--flush-top" aria-labelledby="about-story-title">
+    <div class="container split-layout">
+      <figure class="split-layout__media">
+        <Image
+          src={studioPhoto.src}
+          alt={studioPhoto.alt}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(min-width: 64rem) 34rem, 100vw"
+          loading="lazy"
+        />
+        <figcaption class="split-layout__caption">Офис студии Style | Logic</figcaption>
+      </figure>
+
+      <div class="split-layout__body">
+        <p class="eyebrow">Позиция</p>
+        <h2 id="about-story-title">Меньше шума, больше ясности</h2>
+        <p>
+          В каталоге недвижимости легко потеряться: десятки похожих карточек, разные форматы площади
+          и цены, скрытые условия. Контур собирает объект в понятную структуру, чтобы решение
+          можно было принять без лишних звонков.
+        </p>
+        <p>
+          Проект сделан студией Style | Logic как демонстрация подхода: сдержанный визуальный язык,
+          точные данные и один человек, который ведёт задачу от первого запроса до сделки.
+        </p>
+        <Button href="/catalog/" variant="secondary">
+          Открыть каталог
+        </Button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="about-principles-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Принципы"
+        title="Как мы принимаем решения"
+        lead="Четыре правила, которые определяют структуру каталога и работу с каждым объектом."
+        titleId="about-principles-title"
+      />
+      <div class="advantages-grid">
+        {principles.map((principle) => (
+          <article class="advantage">
+            <span class="advantage__num">{principle.num}</span>
+            <h3>{principle.title}</h3>
+            <p>{principle.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight about-process" aria-labelledby="about-process-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Процесс"
+        title="Путь от запроса до ключей"
+        lead="Без лишних этапов: четыре шага, на каждом из которых понятно, что происходит дальше."
+        titleId="about-process-title"
+      />
+      <ol class="process-list" role="list">
+        {process.map((step, index) => (
+          <li class="process-item">
+            <span class="process-item__num">{String(index + 1).padStart(2, "0")}</span>
+            <div class="process-item__body">
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="cta-band on-dark" aria-labelledby="about-cta-title">
+    <div class="container cta-band__inner">
+      <div>
+        <h2 id="about-cta-title">Начнём с короткого разговора</h2>
+        <p class="cta-band__note">
+          Расскажите о задаче, а мы предложим формат: подборку, показ или встречу в офисе.
+        </p>
+      </div>
+      <div class="cta-band__actions">
+        <Button href="/contacts/" variant="inverse">
+          Связаться
+        </Button>
+        <a class="cta-band__link" href={withBase("/team/")}>
+          Познакомиться с командой
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

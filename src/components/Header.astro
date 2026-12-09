@@ -5,6 +5,10 @@ import BrandMark from "./BrandMark.astro";
 import ThemeToggle from "./ThemeToggle.astro";
 
 const { phone, phoneUrl, telegram, whatsapp, max, email, emailUrl } = CONTACTS;
+const pathname = Astro.url.pathname;
+const isCurrent = (href: string) =>
+  !href.startsWith("/#") &&
+  (pathname === href || (href !== "/" && pathname.startsWith(href)));
 ---
 
 <header class="site-header">
@@ -19,7 +23,12 @@ const { phone, phoneUrl, telegram, whatsapp, max, email, emailUrl } = CONTACTS;
     <nav class="site-nav" aria-label="Основная навигация">
       {
         NAV_DESKTOP.map((item) => (
-          <a href={item.href}>{item.label}</a>
+          <a
+            href={item.href}
+            aria-current={isCurrent(item.href) ? "page" : undefined}
+          >
+            {item.label}
+          </a>
         ))
       }
     </nav>
@@ -79,7 +88,11 @@ const { phone, phoneUrl, telegram, whatsapp, max, email, emailUrl } = CONTACTS;
   <nav class="container-x site-menu__nav" aria-label="Мобильная навигация">
     {
       NAV.map((item, index) => (
-        <a href={item.href} class="site-menu__link">
+        <a
+          href={item.href}
+          class="site-menu__link"
+          aria-current={isCurrent(item.href) ? "page" : undefined}
+        >
           <span class="site-menu__index" aria-hidden="true">
             {String(index + 1).padStart(2, "0")}
           </span>
@@ -219,8 +232,13 @@ const { phone, phoneUrl, telegram, whatsapp, max, email, emailUrl } = CONTACTS;
   }
 
   .site-nav a:hover::after,
-  .site-nav a:focus-visible::after {
+  .site-nav a:focus-visible::after,
+  .site-nav a[aria-current="page"]::after {
     transform: scaleX(1);
+  }
+
+  .site-nav a[aria-current="page"] {
+    color: var(--color-heading);
   }
 
   .site-actions {
@@ -333,7 +351,8 @@ const { phone, phoneUrl, telegram, whatsapp, max, email, emailUrl } = CONTACTS;
   }
 
   .site-menu__link:hover,
-  .site-menu__link:focus-visible {
+  .site-menu__link:focus-visible,
+  .site-menu__link[aria-current="page"] {
     color: var(--color-accent-link);
   }
 

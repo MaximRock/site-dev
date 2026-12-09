@@ -1,0 +1,141 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionIntro from "../components/SectionIntro.astro";
+import { FAQ } from "../data/site";
+import { withBase } from "../lib/withBase";
+
+const services = [
+  {
+    num: "01",
+    title: "Подбор объекта",
+    text: "Формируем короткий список под бюджет, срок и задачу, а не показываем весь каталог.",
+    points: [
+      "Интервью о задаче и ограничениях",
+      "Сравнение 3-5 объектов в одном формате",
+      "План показов и онлайн-знакомство",
+    ],
+  },
+  {
+    num: "02",
+    title: "Проверка и сделка",
+    text: "Проверяем документы, обременения и характеристики до того, как вы примете решение.",
+    points: [
+      "История прав и обременения",
+      "Соответствие площади и статуса",
+      "Расчёты и сопровождение договора",
+    ],
+  },
+  {
+    num: "03",
+    title: "Юридическое сопровождение",
+    text: "Берём на себя договор, регистрацию и передачу объекта, чтобы сделка шла по плану.",
+    points: [
+      "Проверка договора и приложений",
+      "Регистрация права и расчёты",
+      "Передача ключей и документов",
+    ],
+  },
+  {
+    num: "04",
+    title: "Коммерческая недвижимость",
+    text: "Подбираем офисы и помещения под аренду, покупку или развитие собственного бизнеса.",
+    points: [
+      "Сравнение локаций и потоков",
+      "Технические параметры помещения",
+      "Условия аренды или продажи",
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title="Услуги"
+  description="Подбор, проверка и юридическое сопровождение сделок с новостройками, коммерческой и загородной недвижимостью."
+>
+  <PageHeader
+    eyebrow="Услуги"
+    title="Подбор, проверка, сделка"
+    lead="Берём на себя путь от первого запроса до передачи объекта. Можно подключиться на любом этапе."
+  >
+    <div class="page-tags" aria-label="Направления работы">
+      <span class="chip">Новостройки</span>
+      <span class="chip">Коммерческая</span>
+      <span class="chip">Загородная</span>
+      <span class="chip">Документы</span>
+    </div>
+  </PageHeader>
+
+  <section class="section section--flush-top" aria-labelledby="services-list-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Полный цикл"
+        title="Что берём на себя"
+        lead="Каждая услуга заканчивается понятным результатом: коротким списком, проверенными документами или подписанной сделкой."
+        titleId="services-list-title"
+      />
+      <ol class="service-list" role="list">
+        {services.map((service) => (
+          <li class="service-item">
+            <span class="service-item__num">{service.num}</span>
+            <div class="service-item__body">
+              <h3>{service.title}</h3>
+              <p>{service.text}</p>
+              <ul class="service-points" role="list">
+                {service.points.map((point) => (
+                  <li>
+                    <Icon name="check" size={16} />
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--tight services-faq" aria-labelledby="services-faq-title">
+    <div class="container container--narrow">
+      <SectionIntro
+        eyebrow="Вопросы"
+        title="Коротко о главном"
+        lead="Если ответа нет в списке, задайте вопрос на встрече или в переписке."
+        titleId="services-faq-title"
+      />
+      <div class="faq-list">
+        {FAQ.map((item) => (
+          <details class="faq-item">
+            <summary>{item.q}</summary>
+            <div class="faq-item__body">
+              <p>{item.a}</p>
+            </div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band on-dark" aria-labelledby="services-cta-title">
+    <div class="container cta-band__inner">
+      <div>
+        <h2 id="services-cta-title">Подключимся к вашей задаче</h2>
+        <p class="cta-band__note">
+          Начнём с подбора или проверим объект, который вы уже нашли. Формат обсудим на первом
+          звонке.
+        </p>
+      </div>
+      <div class="cta-band__actions">
+        <Button href="/contacts/" variant="inverse">
+          Обсудить задачу
+        </Button>
+        <a class="cta-band__link" href={withBase("/catalog/")}>
+          Смотреть объекты
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

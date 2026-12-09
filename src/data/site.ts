@@ -12,6 +12,11 @@ export const CONTACTS = {
 export const SITE = {
   demoMode: false,
   metrikaId: 114348241,
+  name: "СТИЛЬ и Логика",
+  shortName: "S|L",
+  url: "https://style-logic.ru",
+  description:
+    "Создаём сайты для малого и среднего бизнеса: лендинги, сайты-визитки и многостраничники. Дизайн, Tilda и индивидуальный код.",
 };
 
 export const COOKIE_CONSENT = {
@@ -19,7 +24,7 @@ export const COOKIE_CONSENT = {
   storageKey: "sl-cookie-consent",
   text: "Мы используем cookie и Яндекс.Метрику, чтобы анализировать посещаемость и улучшать сайт. Подробнее: в",
   policyLabel: "политике использования cookie-файлов",
-  policyHref: "/cookies",
+  policyHref: "/cookies/",
   acceptAllLabel: "Принять все",
   rejectAllLabel: "Только необходимые",
   customizeLabel: "Настроить",
@@ -47,8 +52,8 @@ export const COOKIE_CONSENT = {
 };
 
 export const NAV = [
-  { label: "Кейсы", href: "/#cases" },
-  { label: "Форматы", href: "/#services" },
+  { label: "Услуги", href: "/uslugi/" },
+  { label: "Кейсы", href: "/keysy/" },
   { label: "Процесс", href: "/#process" },
   { label: "О нас", href: "/#about" },
   { label: "FAQ", href: "/#faq" },
@@ -56,13 +61,13 @@ export const NAV = [
 ];
 
 export const LEGAL_DOCS = [
-  { label: "Политика обработки персональных данных", href: "/privacy" },
-  { label: "Политика использования cookie-файлов", href: "/cookies" },
+  { label: "Политика обработки персональных данных", href: "/privacy/" },
+  { label: "Политика использования cookie-файлов", href: "/cookies/" },
 ];
 
 export const NAV_DESKTOP = [
-  { label: "Кейсы", href: "/#cases" },
-  { label: "Форматы", href: "/#services" },
+  { label: "Услуги", href: "/uslugi/" },
+  { label: "Кейсы", href: "/keysy/" },
   { label: "Процесс", href: "/#process" },
   { label: "О нас", href: "/#about" },
   { label: "FAQ", href: "/#faq" },
@@ -70,6 +75,7 @@ export const NAV_DESKTOP = [
 
 export const SERVICES = [
   {
+    slug: "razrabotka-landingov",
     title: "Лендинг",
     text: "Один экран за другим ведут посетителя к целевому действию.",
     audience: "услуги / эксперты / продукты / реклама",
@@ -78,6 +84,7 @@ export const SERVICES = [
     popular: false,
   },
   {
+    slug: "sozdanie-sayta-vizitki",
     title: "Сайт-визитка",
     text: "Компактное представление специалиста или компании.",
     audience: "услуги / специалисты / небольшие компании",
@@ -86,6 +93,7 @@ export const SERVICES = [
     popular: false,
   },
   {
+    slug: "razrabotka-mnogostranichnogo-sayta",
     title: "Многостраничный",
     text: "Полноценное представление компании, услуг и направлений.",
     audience: "компании / несколько услуг / каталоги",
@@ -94,6 +102,7 @@ export const SERVICES = [
     popular: true,
   },
   {
+    slug: "razrabotka-sayta-na-kode",
     title: "Индивидуальный",
     text: "Когда нужен нестандартный функционал.",
     audience: "сервисы / интеграции / сложные интерфейсы",
@@ -114,12 +123,14 @@ export const MISTAKES_CARDS = [
 export const PLATFORMS = {
   tilda: {
     title: "Tilda",
+    href: "/uslugi/sozdanie-sayta-na-tilda/",
     text: "Когда важны скорость запуска и разумный бюджет.",
     points: ["лендинги", "услуги", "эксперты", "небольшие компании", "рекламные кампании"],
     cta: "Хочу сайт на Tilda",
   },
   code: {
     title: "Индивидуальный код",
+    href: "/uslugi/razrabotka-sayta-na-kode/",
     text: "Когда нужен нестандартный функционал.",
     points: ["сложные интерфейсы", "интеграции", "веб-сервисы", "нестандартные решения"],
     cta: "Обсудить разработку",
@@ -197,6 +208,30 @@ export const CASES = [
       "Бумажный постер: хвойный зелёный, брусничный акцент и живая типографика.",
     description:
       "Дизайн в духе бумажного постера: светлый фон цвета бумаги, почти чёрные «чернила» текста, хвойно-зелёный и сочный бруснично-красный в кнопках и акцентах. Заголовки набраны широким характерным шрифтом Unbounded, для основного текста использован аккуратный Golos Text, а цены и пометки в меню набраны моноширинным, как в печатном бланке. Блюда в меню разделены пунктирными линиями, а фирменные штампы добавляют живости. В целом это тёплая «афиша» с характером, которая сразу отличает кофейню от шаблонных сайтов.",
+    cta: "Обсудить похожий проект",
+  },
+  {
+    slug: "kontur",
+    title: "Сайт для агентства «Контур»",
+    niche: "Агентство недвижимости",
+    type: "Многостраничный сайт",
+    siteUrl: "/promo/kontur/",
+    desktop: [
+      "/cases/kontur/desktop-1.webp",
+      "/cases/kontur/desktop-2.webp",
+      "/cases/kontur/desktop-3.webp",
+      "/cases/kontur/desktop-4.webp",
+    ],
+    mobile: [
+      "/cases/kontur/mobile-1.webp",
+      "/cases/kontur/mobile-2.webp",
+      "/cases/kontur/mobile-3.webp",
+      "/cases/kontur/mobile-4.webp",
+    ],
+    summary:
+      "Архитектурная сетка: графит, стальной синий и крупные планы объектов.",
+    description:
+      "Дизайн построен на светлой архитектурной сетке: графитовый текст, стальной синий акцент и крупные фотографии объектов. Заголовки набраны геометричным Manrope, основной текст — Inter. В шапке и подвале работает знак «Контур»: две высотки и буква K, собранные в один монограмм. Каталог получил фильтры по типу, бюджету, комнатности, площади и городу, карточки объектов — понятную структуру характеристик, а первый экран — спокойный сценарий знакомства с агентством. Название и контакты вымышлены.",
     cta: "Обсудить похожий проект",
   },
 ];

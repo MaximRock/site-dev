@@ -1,0 +1,127 @@
+---
+import Logo from "./Logo.astro";
+import Icon from "./Icon.astro";
+import Button from "./Button.astro";
+import { NAV, CONTACTS } from "../data/site";
+import { withBase } from "../lib/withBase";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const currentPath = Astro.url.pathname.startsWith(base)
+  ? Astro.url.pathname.slice(base.length) || "/"
+  : Astro.url.pathname;
+const isActive = (href: string) =>
+  href === "/" ? currentPath === "/" : currentPath.startsWith(href);
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <Logo />
+
+    <nav class="header-nav" aria-label="Основная навигация">
+      <ul class="header-nav__list" role="list">
+        {NAV.map((item) => (
+          <li>
+            <a
+              class:list={["header-nav__link", isActive(item.href) && "is-active"]}
+              href={withBase(item.href)}
+              aria-current={isActive(item.href) ? "page" : undefined}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <a class="header-phone" href={CONTACTS.phoneUrl}>
+        {CONTACTS.phone}
+      </a>
+      <Button href="/contacts/" size="sm" class="header-cta">
+        Подобрать объект
+      </Button>
+      <button
+        class="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label="Открыть меню"
+      >
+        <Icon name="menu" size={22} class="menu-toggle__open" />
+        <Icon name="close" size={22} class="menu-toggle__close" />
+      </button>
+    </div>
+  </div>
+
+  <div class="mobile-menu" id="mobile-menu" hidden>
+    <div class="container mobile-menu__inner">
+      <nav aria-label="Мобильная навигация">
+        <ul class="mobile-nav__list" role="list">
+          {NAV.map((item) => (
+            <li>
+              <a
+                class:list={["mobile-nav__link", isActive(item.href) && "is-active"]}
+                href={withBase(item.href)}
+                aria-current={isActive(item.href) ? "page" : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <div class="mobile-menu__foot">
+        <a class="mobile-menu__phone" href={CONTACTS.phoneUrl}>
+          {CONTACTS.phone}
+        </a>
+        <Button href="/contacts/" class="mobile-menu__cta">
+          Подобрать объект
+        </Button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>(".menu-toggle");
+  const menu = document.getElementById("mobile-menu");
+
+  if (toggle && menu) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Закрыть меню" : "Открыть меню");
+      menu.hidden = !open;
+      document.body.classList.toggle("menu-open", open);
+    };
+
+    toggle.addEventListener("click", () => {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    menu.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) setOpen(false);
+    });
+
+    document.addEventListener("click", (event) => {
+      const target = event.target as Node;
+      if (
+        toggle.getAttribute("aria-expanded") === "true" &&
+        !menu.contains(target) &&
+        !toggle.contains(target)
+      ) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    window.matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
+      if (event.matches) setOpen(false);
+    });
+  }
+</script>

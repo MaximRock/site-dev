@@ -1,0 +1,28 @@
+.page-header {
+  padding-block: var(--space-12) var(--space-10);
+}
+
+.page-header__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.page-header h1 {
+  max-width: 22ch;
+  overflow-wrap: anywhere;
+  font-size: clamp(var(--font-size-3xl), 7vw, var(--font-size-5xl));
+  letter-spacing: var(--font-tracking-display);
+  line-height: var(--font-line-tight);
+}
+
+.page-header__lead {
+  max-width: var(--font-measure-intro);
+  margin-top: var(--space-2);
+}
+
+@media (min-width: 48rem) {
+  .page-header {
+    padding-block: var(--space-16) var(--space-12);
+  }
+}

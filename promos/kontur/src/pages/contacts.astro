@@ -1,0 +1,113 @@
+---
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Icon from "../components/Icon.astro";
+import LeadForm from "../components/LeadForm.astro";
+import PageHeader from "../components/PageHeader.astro";
+import { PHOTOS } from "../data/media";
+import { CONTACTS, DEMO_NOTE } from "../data/site";
+import { AGENCY } from "../data/team";
+
+const officePhoto = PHOTOS["agency-lobby"];
+
+const channels = [
+  {
+    href: CONTACTS.phoneUrl,
+    icon: "phone",
+    label: "Телефон",
+    value: CONTACTS.phone,
+    note: AGENCY.hours,
+    external: false,
+  },
+  {
+    href: CONTACTS.emailUrl,
+    icon: "mail",
+    label: "Почта",
+    value: CONTACTS.email,
+    note: "Ответим в рабочее время",
+    external: false,
+  },
+  {
+    href: CONTACTS.telegram,
+    icon: "send",
+    label: "Telegram",
+    value: CONTACTS.telegramLabel,
+    note: "Быстрый канал для вопросов",
+    external: true,
+  },
+] as const;
+---
+
+<BaseLayout
+  title="Контакты"
+  description="Свяжитесь с Контуром: телефон, почта, Telegram и офис на Большой Новодмитровской."
+>
+  <PageHeader
+    eyebrow="Контакты"
+    title="Обсудим вашу задачу"
+    lead="Ответим в рабочее время, подготовим подборку под бюджет и срок или встретимся в офисе."
+  >
+    <div class="page-tags" aria-label="Способы связи">
+      <span class="chip">Телефон</span>
+      <span class="chip">Почта</span>
+      <span class="chip">Telegram</span>
+      <span class="chip">Встреча в офисе</span>
+    </div>
+  </PageHeader>
+
+  <section class="section section--flush-top" aria-labelledby="contacts-title">
+    <div class="container contact-layout">
+      <div class="contact-info">
+        <div class="contact-channels">
+          {channels.map((channel) => (
+            <a
+              class="contact-channel"
+              href={channel.href}
+              rel={channel.external ? "noopener noreferrer" : undefined}
+              target={channel.external ? "_blank" : undefined}
+            >
+              <span class="contact-channel__icon">
+                <Icon name={channel.icon} size={20} />
+              </span>
+              <span class="contact-channel__body">
+                <strong>{channel.label}</strong>
+                <span class="contact-channel__value">{channel.value}</span>
+                <span class="contact-channel__note">{channel.note}</span>
+              </span>
+              <Icon name="arrow-up-right" size={18} class="contact-channel__arrow" />
+            </a>
+          ))}
+        </div>
+
+        <section class="office-card" aria-labelledby="office-title">
+          <div class="office-card__body">
+            <p class="eyebrow">Офис</p>
+            <h2 id="office-title">Большая Новодмитровская, 36</h2>
+            <address>{AGENCY.address}</address>
+            <p>{AGENCY.hours}</p>
+            <p>{AGENCY.description}</p>
+            <p class="muted">{DEMO_NOTE}. Адрес и контакты вымышленные.</p>
+          </div>
+          <div class="office-card__media">
+            <Image
+              src={officePhoto.src}
+              alt={officePhoto.alt}
+              widths={[480, 720, 960, 1280]}
+              sizes="(min-width: 64rem) 34rem, 100vw"
+              loading="lazy"
+            />
+          </div>
+        </section>
+      </div>
+
+      <aside class="contact-form" aria-label="Форма заявки">
+        <LeadForm
+          id="contact-form"
+          source="contacts-page"
+          title="Оставить заявку"
+          note="Опишите задачу в двух словах: подберём формат ответа и удобное время."
+        />
+      </aside>
+    </div>
+  </section>
+</BaseLayout>

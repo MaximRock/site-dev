@@ -1,0 +1,174 @@
+---
+import Icon from "./Icon.astro";
+
+interface Option {
+  value: string;
+  label: string;
+}
+
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  options: Option[];
+  value?: string;
+  align?: "start" | "end";
+}
+
+const { id, name, label, options, value = options[0]?.value ?? "", align = "start" } = Astro.props;
+const selected = options.find((option) => option.value === value) ?? options[0];
+---
+
+<div class:list={["listbox", `listbox--${align}`]} id={id} data-listbox>
+  <span class="visually-hidden" id={`${id}-label`}>
+    {label}
+  </span>
+  <input type="hidden" name={name} value={selected?.value ?? ""} data-listbox-input />
+
+  <button
+    class="listbox__trigger"
+    type="button"
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-controls={`${id}-list`}
+    aria-labelledby={`${id}-label ${id}-value`}
+    data-listbox-trigger
+  >
+    <span class="listbox__value" id={`${id}-value`} data-listbox-value>
+      {selected?.label ?? "Выберите"}
+    </span>
+    <Icon name="chevron-right" size={16} class="listbox__chevron" />
+  </button>
+
+  <ul class="listbox__list" id={`${id}-list`} role="listbox" aria-labelledby={`${id}-label`} hidden>
+    {options.map((option, index) => (
+      <li
+        class="listbox__option"
+        id={`${id}-option-${index}`}
+        role="option"
+        data-value={option.value}
+        aria-selected={option.value === selected?.value ? "true" : "false"}
+        tabindex="-1"
+      >
+        <span>{option.label}</span>
+        <Icon name="check" size={16} class="listbox__check" />
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  const setup = (root: HTMLElement) => {
+    const trigger = root.querySelector<HTMLButtonElement>("[data-listbox-trigger]");
+    const list = root.querySelector<HTMLElement>('[role="listbox"]');
+    const input = root.querySelector<HTMLInputElement>("[data-listbox-input]");
+    const valueEl = root.querySelector<HTMLElement>("[data-listbox-value]");
+
+    if (!trigger || !list || !input || !valueEl) return;
+
+    const options = Array.from(list.querySelectorAll<HTMLElement>('[role="option"]'));
+    let selectedIndex = Math.max(
+      0,
+      options.findIndex((option) => option.getAttribute("aria-selected") === "true"),
+    );
+    let typeahead = "";
+    let typeaheadTimer = 0;
+
+    const focusOption = (index: number) => {
+      selectedIndex = (index + options.length) % options.length;
+      options[selectedIndex]?.focus();
+    };
+
+    const setOpen = (open: boolean, focusTrigger = false) => {
+      list.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+      if (open) focusOption(selectedIndex);
+      if (!open && focusTrigger) trigger.focus();
+    };
+
+    const applySelection = (option: HTMLElement, focusTrigger = false) => {
+      selectedIndex = options.indexOf(option);
+      for (const item of options) {
+        item.setAttribute("aria-selected", String(item === option));
+      }
+      input.value = option.dataset.value ?? "";
+      valueEl.textContent = option.textContent?.trim() ?? "";
+      setOpen(false, focusTrigger);
+      root.dispatchEvent(new CustomEvent("filterchange", { bubbles: true }));
+    };
+
+    trigger.addEventListener("click", () => {
+      setOpen(list.hidden);
+    });
+
+    trigger.addEventListener("keydown", (event) => {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) {
+        event.preventDefault();
+        setOpen(true);
+      }
+      if (event.key === "Escape") setOpen(false);
+    });
+
+    list.addEventListener("click", (event) => {
+      const option = (event.target as Element).closest<HTMLElement>('[role="option"]');
+      if (option) applySelection(option);
+    });
+
+    list.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        focusOption(selectedIndex + 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        focusOption(selectedIndex - 1);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        focusOption(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        focusOption(options.length - 1);
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        const option = options[selectedIndex];
+        if (option) applySelection(option, true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false, true);
+      } else if (event.key === "Tab") {
+        setOpen(false);
+      } else if (event.key.length === 1) {
+        typeahead += event.key.toLocaleLowerCase("ru");
+        window.clearTimeout(typeaheadTimer);
+        typeaheadTimer = window.setTimeout(() => {
+          typeahead = "";
+        }, 500);
+
+        const match = options.find((option) =>
+          option.textContent?.toLocaleLowerCase("ru").startsWith(typeahead),
+        );
+        if (match) {
+          event.preventDefault();
+          focusOption(options.indexOf(match));
+        }
+      }
+    });
+
+    root.addEventListener("listbox:set", (event) => {
+      const value = (event as CustomEvent<string>).detail;
+      const option = options.find((item) => item.dataset.value === value);
+      if (!option) return;
+      selectedIndex = options.indexOf(option);
+      for (const item of options) {
+        item.setAttribute("aria-selected", String(item === option));
+      }
+      input.value = option.dataset.value ?? "";
+      valueEl.textContent = option.textContent?.trim() ?? "";
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!root.contains(event.target as Node)) setOpen(false);
+    });
+  };
+
+  document.querySelectorAll<HTMLElement>("[data-listbox]").forEach(setup);
+</script>

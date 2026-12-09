@@ -1,0 +1,226 @@
+---
+import { Image } from "astro:assets";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHeader from "../components/PageHeader.astro";
+import SectionIntro from "../components/SectionIntro.astro";
+import TeamCard from "../components/TeamCard.astro";
+import Button from "../components/Button.astro";
+import { AGENCY, TEAM } from "../data/team";
+import { PHOTOS } from "../data/media";
+import { PROPERTIES } from "../data/properties";
+
+const lead = TEAM.find((member) => member.lead);
+if (!lead) throw new Error("Team lead is not configured");
+
+const colleagues = TEAM.filter((member) => member !== lead);
+const directionCount = new Set(PROPERTIES.map((property) => property.type)).size;
+
+const stats = [
+  { value: String(TEAM.length), label: "специалистов" },
+  { value: String(directionCount), label: "направления" },
+  { value: String(PROPERTIES.length), label: "объектов" },
+  { value: "1", label: "команда" },
+];
+
+const processSteps = [
+  {
+    title: "Запрос и стратегия",
+    who: "Анна",
+    text: "Фиксируем задачу, бюджет и срок. Определяем, что действительно важно, и собираем короткий список без лишних показов.",
+  },
+  {
+    title: "Подбор и показы",
+    who: "Елена и Максим",
+    text: "Сравниваем планировки, локации и условия. Организуем показы и отвечаем на вопросы по каждому объекту.",
+  },
+  {
+    title: "Проверка и условия",
+    who: "Ольга и Дмитрий",
+    text: "Проверяем документы, считаем коммерческую часть и готовим условия сделки без скрытых пунктов.",
+  },
+  {
+    title: "Сделка и передача",
+    who: "Анна",
+    text: "Сопровождаем договор, расчёты и регистрацию. Остаёмся на связи после передачи ключей.",
+  },
+];
+
+const exteriorPhoto = PHOTOS["agency-exterior"];
+const meetingPhoto = PHOTOS["agency-meeting"];
+const districtPhoto = PHOTOS["district-dusk"];
+const groupPhoto = PHOTOS["team-group"];
+---
+
+<BaseLayout
+  title="Команда"
+  description="Команда Контура: пять специалистов по новостройкам, коммерческой недвижимости, подбору, документам и сделке."
+>
+  <PageHeader
+    eyebrow="Команда"
+    title="Люди, которые ведут сделку"
+    lead="Пять специалистов с разными задачами: от первого запроса и подбора до проверки документов и передачи ключей."
+  >
+    <ul class="page-stats" role="list">
+      {stats.map((stat) => (
+        <li>
+          <strong>{stat.value}</strong>
+          <span>{stat.label}</span>
+        </li>
+      ))}
+    </ul>
+  </PageHeader>
+
+  <section class="team-lead" aria-label="Руководитель команды">
+    <div class="container">
+      <TeamCard member={lead} variant="lead" />
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="team-roster-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Специалисты"
+        title="Кто будет рядом"
+        lead="У каждого своя зона ответственности. На звонке и в переписке вы всегда знаете, кто ведёт вашу задачу."
+        titleId="team-roster-title"
+      />
+      <div class="team-grid">
+        {colleagues.map((member) => (
+          <TeamCard member={member} />
+        ))}
+      </div>
+
+      <figure class="team-group">
+        <Image
+          src={groupPhoto.src}
+          alt={groupPhoto.alt}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(min-width: 80rem) 76rem, 100vw"
+          loading="lazy"
+        />
+        <figcaption class="team-group__caption">
+          <span>Команда</span>
+          <span>Анна, Максим, Елена, Дмитрий и Ольга</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="team-agency" aria-labelledby="team-agency-title">
+    <div class="container team-agency__inner">
+      <div class="team-agency__media">
+        <div class="team-agency__photo">
+          <Image
+            src={exteriorPhoto.src}
+            alt={exteriorPhoto.alt}
+            widths={[640, 960, 1280]}
+            sizes="(min-width: 64rem) 30rem, (min-width: 48rem) 45vw, 100vw"
+            loading="lazy"
+          />
+        </div>
+        <div class="team-agency__photo">
+          <Image
+            src={meetingPhoto.src}
+            alt={meetingPhoto.alt}
+            widths={[480, 720, 960]}
+            sizes="(min-width: 64rem) 22rem, (min-width: 48rem) 32vw, 100vw"
+            loading="lazy"
+          />
+        </div>
+      </div>
+
+      <div class="team-agency__body">
+        <p class="eyebrow">Агентство</p>
+        <h2 id="team-agency-title">Офис, где можно спокойно всё обсудить</h2>
+        <p>{AGENCY.description}</p>
+        <dl class="team-facts">
+          <div>
+            <dt>Команда</dt>
+            <dd>{TEAM.length} человек</dd>
+          </div>
+          <div>
+            <dt>Направления</dt>
+            <dd>{directionCount} рынка</dd>
+          </div>
+          <div>
+            <dt>В работе</dt>
+            <dd>{PROPERTIES.length} объектов</dd>
+          </div>
+          <div>
+            <dt>Формат</dt>
+            <dd>Офис и онлайн</dd>
+          </div>
+        </dl>
+        <address class="team-agency__address">
+          <strong>{AGENCY.name}</strong>
+          <span>{AGENCY.address}</span>
+          <span>{AGENCY.hours}</span>
+        </address>
+        <Button href="/contacts/" variant="secondary">
+          Записаться на встречу
+        </Button>
+      </div>
+    </div>
+  </section>
+
+  <section class="team-geography" aria-labelledby="team-geography-title">
+    <div class="container team-geography__inner">
+      <div class="team-geography__media">
+        <Image
+          src={districtPhoto.src}
+          alt={districtPhoto.alt}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(min-width: 64rem) 38rem, 100vw"
+          loading="lazy"
+        />
+      </div>
+      <div class="team-geography__body">
+        <p class="eyebrow">География</p>
+        <h2 id="team-geography-title">Москва и рядом: без привязки к одному району</h2>
+        <p>
+          Работаем с новостройками, коммерческими помещениями и загородными домами. Смотрим не
+          только на объект, но и на маршрут, инфраструктуру и сценарий жизни вокруг него.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="team-process-title">
+    <div class="container">
+      <SectionIntro
+        eyebrow="Процесс"
+        title="Кто за что отвечает"
+        lead="Четыре шага, на каждом из которых у задачи есть конкретный человек."
+        titleId="team-process-title"
+      />
+      <ol class="team-process__list" role="list">
+        {processSteps.map((step, index) => (
+          <li class:list={["team-process__item", index === 0 && "team-process__item--lead"]}>
+            <span class="team-process__num">{String(index + 1).padStart(2, "0")}</span>
+            <div class="team-process__body">
+              <h3>{step.title}</h3>
+              <p class="team-process__who">{step.who}</p>
+              <p>{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="cta-band on-dark" aria-labelledby="team-cta-title">
+    <div class="container cta-band__inner">
+      <div>
+        <h2 id="team-cta-title">Приезжайте в офис или начнём онлайн</h2>
+        <p class="cta-band__note">
+          Покажем материалы по объектам, обсудим задачу и предложим следующий шаг.
+        </p>
+      </div>
+      <div class="cta-band__actions">
+        <Button href="/contacts/" variant="inverse">
+          Записаться на встречу
+        </Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

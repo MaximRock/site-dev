@@ -1,0 +1,39 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "size": {
+    "tap": {
+      "$type": "dimension",
+      "$value": "44px"
+    },
+    "control": {
+      "$type": "dimension",
+      "$value": "52px"
+    },
+    "header": {
+      "$type": "dimension",
+      "$value": "72px"
+    },
+    "container": {
+      "$type": "dimension",
+      "$value": "75rem"
+    },
+    "container-narrow": {
+      "$type": "dimension",
+      "$value": "48rem"
+    }
+  },
+  "layer": {
+    "skip": {
+      "$type": "number",
+      "$value": 100
+    },
+    "header": {
+      "$type": "number",
+      "$value": 50
+    },
+    "overlay": {
+      "$type": "number",
+      "$value": 80
+    }
+  }
+}

@@ -16,13 +16,23 @@ interface Props {
   dateTime: string;
   sections: LegalSection[];
   related: { title: string; href: string; label: string };
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
-const { title, description, heading, dateLabel, dateValue, dateTime, sections, related } =
-  Astro.props;
+const {
+  title,
+  description,
+  heading,
+  dateLabel,
+  dateValue,
+  dateTime,
+  sections,
+  related,
+  jsonLd,
+} = Astro.props;
 ---
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} jsonLd={jsonLd}>
   <article class="pt-28 pb-16 lg:pt-36 lg:pb-30">
     <div class="container-x">
       <header class="max-w-3xl">

@@ -1,9 +1,21 @@
 ---
 import LegalLayout from "../layouts/legal.astro";
+import {
+  PRIVACY_META,
+  SITE_URL,
+  buildBreadcrumbSchema,
+} from "../data/seo.js";
 
-const title = "Политика обработки персональных данных | S|L";
-const description =
-  "Порядок обработки и защиты персональных данных пользователей сайта style-logic.ru в соответствии с Федеральным законом № 152-ФЗ.";
+const title = PRIVACY_META.title;
+const description = PRIVACY_META.description;
+const site = Astro.site ?? new URL(SITE_URL);
+const jsonLd = buildBreadcrumbSchema(
+  [
+    { name: "Главная", path: "/" },
+    { name: "Политика обработки персональных данных", path: "/privacy/" },
+  ],
+  site,
+);
 
 const sections = [
   { id: "obshchie-polozheniya", title: "Общие положения" },
@@ -26,7 +38,7 @@ const sections = [
 
 const related = {
   title: "Как сайт использует cookie-файлы и сервис Яндекс Метрика.",
-  href: "/cookies",
+  href: "/cookies/",
   label: "Политика использования cookie-файлов",
 };
 ---
@@ -40,6 +52,7 @@ const related = {
   dateTime="2026-11-13"
   sections={sections}
   related={related}
+  jsonLd={jsonLd}
 >
   <section id="obshchie-polozheniya">
     <h2>1. Общие положения</h2>
@@ -318,7 +331,7 @@ const related = {
     <p>
       7.7. Более подробная информация об использовании cookie-файлов содержится в отдельном
       документе{" "}
-      <a href="/cookies">«Политика использования cookie-файлов»</a>, размещённом на Сайте.
+      <a href="/cookies/">«Политика использования cookie-файлов»</a>, размещённом на Сайте.
     </p>
   </section>
 

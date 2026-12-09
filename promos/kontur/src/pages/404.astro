@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Button from "../components/Button.astro";
+import Icon from "../components/Icon.astro";
+import { withBase } from "../lib/withBase";
+---
+
+<BaseLayout
+  title="Страница не найдена"
+  description="Страница не найдена. Вернитесь на главную или откройте каталог объектов."
+  canonicalPath="/404.html"
+>
+  <section class="not-found" aria-labelledby="not-found-title">
+    <div class="container not-found__inner">
+      <p class="not-found__code" aria-hidden="true">
+        404
+      </p>
+      <p class="eyebrow">Ошибка 404</p>
+      <h1 id="not-found-title">Страница не найдена</h1>
+      <p class="lead">
+        Возможно, адрес изменился или объект больше не представлен в каталоге. Начните с каталога
+        или вернитесь на главную.
+      </p>
+      <div class="not-found__actions">
+        <Button href="/catalog/">В каталог</Button>
+        <Button href="/" variant="secondary">
+          На главную
+        </Button>
+      </div>
+      <div class="not-found__links">
+        <a class="not-found__link" href={withBase("/services/")}>
+          <span>Услуги</span>
+          <Icon name="arrow-right" size={18} />
+        </a>
+        <a class="not-found__link" href={withBase("/contacts/")}>
+          <span>Контакты</span>
+          <Icon name="arrow-right" size={18} />
+        </a>
+        <a class="not-found__link" href={withBase("/team/")}>
+          <span>Команда</span>
+          <Icon name="arrow-right" size={18} />
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

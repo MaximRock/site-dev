@@ -1,0 +1,192 @@
+.button {
+  display: inline-flex;
+  overflow-wrap: break-word;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  max-width: 100%;
+  border: var(--border-hairline) solid transparent;
+  border-radius: var(--radius-control);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  padding: var(--space-3) var(--space-6);
+  text-align: center;
+  text-decoration: none;
+  text-wrap: balance;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.button .icon {
+  flex: none;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button--compact {
+  min-height: var(--size-tap);
+  font-size: var(--font-size-sm);
+  padding: var(--space-2) var(--space-5);
+}
+
+.button--primary {
+  background: var(--color-action-primary);
+  color: var(--color-action-on-primary);
+}
+
+.button--primary:hover {
+  background: var(--color-action-primary-hover);
+}
+
+.button--primary:active {
+  background: var(--color-action-primary-active);
+}
+
+.button--secondary {
+  border-color: var(--color-border-strong);
+  background: transparent;
+  color: var(--color-text-primary);
+}
+
+.button--secondary:hover {
+  background: var(--color-surface-subtle);
+}
+
+.button--secondary:active {
+  background: var(--color-surface-card);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.button--ghost:hover {
+  background: var(--color-surface-subtle);
+  color: var(--color-text-primary);
+}
+
+.button--ghost:active {
+  background: var(--color-surface-card);
+}
+
+.button--inverse {
+  background: var(--color-action-inverse);
+  color: var(--color-action-on-inverse);
+}
+
+.button--inverse:hover {
+  background: var(--color-action-inverse-hover);
+}
+
+.button--inverse:active {
+  background: var(--color-action-inverse-active);
+}
+
+.on-dark .button:focus-visible {
+  outline-color: var(--color-focus-ring-on-dark);
+}
+
+.button[aria-disabled="true"],
+.button[data-loading="true"] {
+  cursor: not-allowed;
+  border-color: var(--color-border-default);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-tertiary);
+}
+
+.button[data-loading="true"] {
+  cursor: progress;
+}
+
+.card {
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+  transition:
+    border-color var(--duration-base) var(--ease-out),
+    box-shadow var(--duration-base) var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-card);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-line-caption);
+  padding: var(--space-1) var(--space-3);
+}
+
+.field-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.field {
+  width: 100%;
+  min-height: var(--size-control);
+  border: var(--border-hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  padding: var(--space-3) var(--space-4);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.field::placeholder {
+  color: var(--color-text-tertiary);
+}
+
+.field:hover {
+  border-color: var(--color-text-secondary);
+}
+
+.field:focus {
+  border-color: var(--color-focus-ring);
+  box-shadow: 0 0 0 var(--border-focus-offset)
+    color-mix(in srgb, var(--color-focus-ring) 20%, transparent);
+  outline: none;
+}
+
+.field[aria-invalid="true"] {
+  border-color: var(--color-status-danger);
+}
+
+.link {
+  color: var(--color-text-link);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.link:hover {
+  color: var(--color-action-primary-hover);
+}
+
+.link:focus-visible {
+  color: var(--color-text-primary);
+}

@@ -1,0 +1,228 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "$description": "Strict technological real estate palette: graphite, concrete, white, restrained steel-blue accent. One light theme.",
+  "primitive": {
+    "white": {
+      "$type": "color",
+      "$value": "#FFFFFF"
+    },
+    "paper": {
+      "$type": "color",
+      "$value": "#F5F6F7"
+    },
+    "mist": {
+      "$type": "color",
+      "$value": "#ECEEF1"
+    },
+    "line": {
+      "$type": "color",
+      "$value": "#DFE3E8"
+    },
+    "line-strong": {
+      "$type": "color",
+      "$value": "#7E8894"
+    },
+    "slate": {
+      "$type": "color",
+      "$value": "#687077"
+    },
+    "graphite": {
+      "$type": "color",
+      "$value": "#3A4046"
+    },
+    "ink": {
+      "$type": "color",
+      "$value": "#15181B"
+    },
+    "steel": {
+      "$type": "color",
+      "$value": "#1E4A7A"
+    },
+    "steel-hover": {
+      "$type": "color",
+      "$value": "#173B61"
+    },
+    "steel-active": {
+      "$type": "color",
+      "$value": "#12304F"
+    },
+    "steel-soft": {
+      "$type": "color",
+      "$value": "#E7EEF6"
+    },
+    "steel-link": {
+      "$type": "color",
+      "$value": "#1B4470"
+    },
+    "success": {
+      "$type": "color",
+      "$value": "#1F7A44"
+    },
+    "danger": {
+      "$type": "color",
+      "$value": "#B42318"
+    },
+    "warning": {
+      "$type": "color",
+      "$value": "#8A5A00"
+    },
+    "on-dark": {
+      "$type": "color",
+      "$value": "#F2F4F6"
+    },
+    "on-dark-muted": {
+      "$type": "color",
+      "$value": "#C3C9D0"
+    },
+    "overlay": {
+      "$type": "color",
+      "$value": "rgba(21, 24, 27, 0.55)"
+    }
+  },
+  "semantic": {
+    "surface": {
+      "page": {
+        "$type": "color",
+        "$value": "{primitive.paper}"
+      },
+      "subtle": {
+        "$type": "color",
+        "$value": "{primitive.mist}"
+      },
+      "card": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      },
+      "raised": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      },
+      "dark": {
+        "$type": "color",
+        "$value": "{primitive.ink}"
+      },
+      "overlay": {
+        "$type": "color",
+        "$value": "{primitive.overlay}"
+      }
+    },
+    "text": {
+      "primary": {
+        "$type": "color",
+        "$value": "{primitive.ink}"
+      },
+      "secondary": {
+        "$type": "color",
+        "$value": "{primitive.graphite}"
+      },
+      "tertiary": {
+        "$type": "color",
+        "$value": "{primitive.slate}"
+      },
+      "link": {
+        "$type": "color",
+        "$value": "{primitive.steel-link}"
+      },
+      "on-action": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      },
+      "on-dark": {
+        "$type": "color",
+        "$value": "{primitive.on-dark}"
+      },
+      "on-dark-muted": {
+        "$type": "color",
+        "$value": "{primitive.on-dark-muted}"
+      }
+    },
+    "border": {
+      "default": {
+        "$type": "color",
+        "$value": "{primitive.line}"
+      },
+      "strong": {
+        "$type": "color",
+        "$value": "{primitive.line-strong}"
+      }
+    },
+    "action": {
+      "primary": {
+        "$type": "color",
+        "$value": "{primitive.steel}"
+      },
+      "primary-hover": {
+        "$type": "color",
+        "$value": "{primitive.steel-hover}"
+      },
+      "primary-active": {
+        "$type": "color",
+        "$value": "{primitive.steel-active}"
+      },
+      "on-primary": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      },
+      "inverse": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      },
+      "inverse-hover": {
+        "$type": "color",
+        "$value": "{primitive.mist}"
+      },
+      "inverse-active": {
+        "$type": "color",
+        "$value": "{primitive.line}"
+      },
+      "on-inverse": {
+        "$type": "color",
+        "$value": "{primitive.ink}"
+      }
+    },
+    "accent": {
+      "default": {
+        "$type": "color",
+        "$value": "{primitive.steel}"
+      },
+      "soft": {
+        "$type": "color",
+        "$value": "{primitive.steel-soft}"
+      }
+    },
+    "status": {
+      "success": {
+        "$type": "color",
+        "$value": "{primitive.success}"
+      },
+      "danger": {
+        "$type": "color",
+        "$value": "{primitive.danger}"
+      },
+      "warning": {
+        "$type": "color",
+        "$value": "{primitive.warning}"
+      }
+    },
+    "focus": {
+      "ring": {
+        "$type": "color",
+        "$value": "{primitive.steel}"
+      },
+      "ring-on-dark": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      }
+    },
+    "selection": {
+      "background": {
+        "$type": "color",
+        "$value": "{primitive.steel}"
+      },
+      "text": {
+        "$type": "color",
+        "$value": "{primitive.white}"
+      }
+    }
+  }
+}

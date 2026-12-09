@@ -1,0 +1,242 @@
+---
+import { Image } from "astro:assets";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ArchArt from "../../components/ArchArt.astro";
+import Button from "../../components/Button.astro";
+import Icon from "../../components/Icon.astro";
+import LeadForm from "../../components/LeadForm.astro";
+import PropertyCard from "../../components/PropertyCard.astro";
+import SectionIntro from "../../components/SectionIntro.astro";
+import { PHOTOS } from "../../data/media";
+import { PROPERTIES, PROPERTY_TYPE_LABEL, type Property } from "../../data/properties";
+import { CONTACTS } from "../../data/site";
+import { formatArea, formatPrice, formatPriceCompact } from "../../lib/format";
+import { buildPropertySchema } from "../../lib/schema";
+import { withBase } from "../../lib/withBase";
+
+export function getStaticPaths() {
+  return PROPERTIES.map((property) => ({
+    params: { slug: property.slug },
+    props: { property },
+  }));
+}
+
+interface Props {
+  property: Property;
+}
+
+const { property } = Astro.props;
+const mainPhotoKey = property.photos[0];
+const sidePhotoKey = property.photos[1];
+const mainPhoto = mainPhotoKey ? PHOTOS[mainPhotoKey] : undefined;
+const sidePhoto = sidePhotoKey ? PHOTOS[sidePhotoKey] : undefined;
+const site = Astro.site ?? new URL(Astro.url.origin);
+const canonical = new URL(Astro.url.pathname, site).href;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const resolveAsset = (path: string) =>
+  path.startsWith("/") && !path.startsWith(`${base}/`) ? withBase(path) : path;
+const mainImage = new URL(
+  mainPhoto ? resolveAsset(mainPhoto.src.src) : withBase("/og-default.jpg"),
+  site,
+).href;
+const propertySchema = buildPropertySchema(property, site, canonical, mainImage);
+
+const artVariant =
+  property.type === "newbuild"
+    ? "newbuild"
+    : property.type === "commercial"
+      ? "commercial"
+      : "country";
+
+const sameType = PROPERTIES.filter(
+  (item) => item.slug !== property.slug && item.type === property.type,
+);
+const otherTypes = PROPERTIES.filter(
+  (item) => item.slug !== property.slug && item.type !== property.type,
+);
+const similar = [...sameType, ...otherTypes].slice(0, 3);
+
+const inquiryId = `inquiry-${property.slug}`;
+---
+
+<BaseLayout
+  title={property.title}
+  description={`${property.title}, ${property.city}. ${property.summary}`}
+  jsonLd={propertySchema}
+>
+  <article class="property-page">
+    <section class="property-hero" aria-labelledby="property-title">
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Хлебные крошки">
+          <a href={withBase("/")}>Главная</a>
+          <span aria-hidden="true">/</span>
+          <a href={withBase("/catalog/")}>Каталог</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{property.title}</span>
+        </nav>
+
+        <div class="property-head">
+          <div class="property-head__copy">
+            <p class="eyebrow">
+              {PROPERTY_TYPE_LABEL[property.type]} · {property.city}
+            </p>
+            <h1 id="property-title">{property.title}</h1>
+            <p class="property-address">
+              <Icon name="pin" size={18} />
+              {property.address}
+            </p>
+            <p class="lead">{property.summary}</p>
+          </div>
+
+          <div class="property-head__actions">
+            <p class="property-head__price">
+              <span>Цена от</span>
+              <strong>{formatPriceCompact(property.priceFrom)}</strong>
+            </p>
+            <Button href={`#${inquiryId}`} dataGoal={`property-inquiry-${property.slug}`}>
+              Записаться на показ
+            </Button>
+          </div>
+        </div>
+
+        <div class="property-gallery">
+          <div class="property-gallery__main">
+            {mainPhoto ? (
+              <Image
+                src={mainPhoto.src}
+                alt={mainPhoto.alt}
+                widths={[640, 960, 1280, 1600]}
+                sizes="(min-width: 80rem) 58rem, (min-width: 64rem) 60vw, 100vw"
+                loading="eager"
+                fetchpriority="high"
+              />
+            ) : (
+              <ArchArt variant={artVariant} class="property-gallery__art" />
+            )}
+            <span class="chip property-gallery__badge">{property.status}</span>
+          </div>
+
+          <div class="property-gallery__side">
+            {sidePhoto ? (
+              <Image
+                src={sidePhoto.src}
+                alt={sidePhoto.alt}
+                widths={[480, 720, 960]}
+                sizes="(min-width: 64rem) 24rem, 100vw"
+                loading="lazy"
+              />
+            ) : (
+              <ArchArt variant="interior" class="property-gallery__art" />
+            )}
+          </div>
+        </div>
+
+        <dl class="property-facts">
+          <div>
+            <dt>Цена от</dt>
+            <dd>{formatPrice(property.priceFrom)}</dd>
+          </div>
+          <div>
+            <dt>Площадь</dt>
+            <dd>{formatArea(property.areaFrom, property.areaTo)}</dd>
+          </div>
+          <div>
+            <dt>Формат</dt>
+            <dd>{property.rooms}</dd>
+          </div>
+          <div>
+            <dt>Статус</dt>
+            <dd>{property.status}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section property-body">
+      <div class="container property-layout">
+        <div class="property-main">
+          <section aria-labelledby="property-about-title">
+            <p class="eyebrow">О проекте</p>
+            <h2 id="property-about-title">Архитектура и сценарий жизни</h2>
+            {property.about.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+          </section>
+
+          <section aria-labelledby="property-features-title">
+            <p class="eyebrow">Что важно</p>
+            <h2 id="property-features-title">Ключевые характеристики</h2>
+            <ul class="property-features" role="list">
+              {property.features.map((feature) => (
+                <li>
+                  <Icon name="check" size={18} />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="property-location-title">
+            <p class="eyebrow">Расположение</p>
+            <h2 id="property-location-title">Город и доступ</h2>
+            <p>{property.location}</p>
+            <div class="property-location-card">
+              <Icon name="pin" size={20} />
+              <div>
+                <strong>{property.city}</strong>
+                <address>{property.address}</address>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="property-aside" aria-label="Связаться по объекту">
+          <LeadForm
+            id={inquiryId}
+            source={`property-${property.slug}`}
+            property={property.title}
+            title="Записаться на показ"
+            note={`Подготовим детали по ${property.title} и предложим удобное время.`}
+          />
+
+          <div class="property-contacts">
+            <p class="eyebrow">Напрямую</p>
+            <a href={CONTACTS.phoneUrl}>
+              <Icon name="phone" size={18} />
+              {CONTACTS.phone}
+            </a>
+            <a href={CONTACTS.emailUrl}>
+              <Icon name="mail" size={18} />
+              {CONTACTS.email}
+            </a>
+            <a href={CONTACTS.telegram} rel="noopener noreferrer" target="_blank">
+              <Icon name="send" size={18} />
+              {CONTACTS.telegramLabel}
+            </a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section
+      class="section section--tight property-similar"
+      aria-labelledby="property-similar-title"
+    >
+      <div class="container">
+        <SectionIntro
+          eyebrow="Ещё в каталоге"
+          title="Похожие объекты"
+          lead="Если этот формат не подходит, посмотрите соседние лоты с близкой логикой."
+          titleId="property-similar-title"
+          linkLabel="Весь каталог"
+          linkHref="/catalog/"
+        />
+        <div class="property-grid">
+          {similar.map((item) => (
+            <PropertyCard property={item} />
+          ))}
+        </div>
+      </div>
+    </section>
+  </article>
+</BaseLayout>

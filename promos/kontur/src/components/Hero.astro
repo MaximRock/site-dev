@@ -1,0 +1,131 @@
+---
+import { Image } from "astro:assets";
+import Button from "./Button.astro";
+import Icon from "./Icon.astro";
+import { PHOTOS } from "../data/media";
+import { PROPERTIES, type PropertyType } from "../data/properties";
+import { pluralizeRu } from "../lib/format";
+
+const total = PROPERTIES.length;
+const segmentCount = new Set(PROPERTIES.map((property) => property.type)).size;
+const countByType = (type: PropertyType) =>
+  PROPERTIES.filter((property) => property.type === type).length;
+const commercialCount = countByType("commercial");
+const mainProperty = PROPERTIES.find((property) => property.slug === "aurora-towers");
+const mainPhoto = PHOTOS["aurora-dusk"];
+const backPhoto = PHOTOS["port-office"];
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow">Новостройки · Коммерция · Загородная</p>
+      <h1 id="hero-title">Пространство для вашей жизни</h1>
+      <p class="lead hero-lead">
+        Подбираем объекты под задачу: для жизни, инвестиций и бизнеса. Прозрачные характеристики,
+        проверенные застройщики и сопровождение сделки.
+      </p>
+      <div class="hero-actions">
+        <Button href="/catalog/">
+          Смотреть каталог
+          <Icon name="arrow-right" size={18} />
+        </Button>
+        <Button href="/contacts/" variant="secondary">
+          Подобрать объект
+        </Button>
+      </div>
+      <dl class="hero-proof">
+        <div>
+          <dt>Объектов в базе</dt>
+          <dd>{total}</dd>
+        </div>
+        <div>
+          <dt>Сегментов</dt>
+          <dd>{segmentCount}</dd>
+        </div>
+        <div>
+          <dt>Сделки</dt>
+          <dd>Под ключ</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="hero-scene" data-hero-scene aria-hidden="true">
+      <div class="hero-scene__grid"></div>
+
+      <article class="hero-card hero-card--back">
+        <Image
+          class="hero-card__photo"
+          src={backPhoto.src}
+          alt=""
+          widths={[480, 720, 960]}
+          sizes="(min-width: 64rem) 24rem, 52vw"
+          loading="lazy"
+        />
+        <div class="hero-card__caption">
+          <span>Коммерческая</span>
+          <span>
+            {commercialCount} {pluralizeRu(commercialCount, "объект", "объекта", "объектов")}
+          </span>
+        </div>
+      </article>
+
+      <article class="hero-card hero-card--main">
+        <Image
+          class="hero-card__photo"
+          src={mainPhoto.src}
+          alt=""
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 64rem) 34rem, 86vw"
+          loading="eager"
+          fetchpriority="high"
+        />
+        <div class="hero-card__caption">
+          <span>{mainProperty?.title ?? "Aurora Towers"}</span>
+          <span>{mainProperty ? mainProperty.status : "Старт продаж"}</span>
+        </div>
+      </article>
+
+      <div class="hero-tag hero-tag--price">
+        {total} {pluralizeRu(total, "объект", "объекта", "объектов")} в базе
+      </div>
+      <div class="hero-tag hero-tag--type">{mainProperty?.status ?? "Старт продаж"}</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const scene = document.querySelector<HTMLElement>("[data-hero-scene]");
+  const hero = scene?.closest<HTMLElement>(".hero");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const finePointer = window.matchMedia("(pointer: fine)");
+
+  if (scene && hero && !reduceMotion.matches && finePointer.matches) {
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+
+    const apply = () => {
+      raf = 0;
+      scene.style.setProperty("--hero-x", x.toFixed(3));
+      scene.style.setProperty("--hero-y", y.toFixed(3));
+    };
+
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+
+    hero.addEventListener("pointermove", (event) => {
+      const rect = hero.getBoundingClientRect();
+      x = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
+      y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+      schedule();
+    });
+
+    hero.addEventListener("pointerleave", () => {
+      x = 0;
+      y = 0;
+      schedule();
+    });
+  }
+</script>

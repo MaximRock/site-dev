@@ -1,0 +1,72 @@
+---
+import { Image } from "astro:assets";
+import ArchArt from "./ArchArt.astro";
+import Icon from "./Icon.astro";
+import { PHOTOS } from "../data/media";
+import { withBase } from "../lib/withBase";
+
+interface Props {
+  segment: {
+    id: string;
+    index: string;
+    title: string;
+    text: string;
+    count: string;
+    facts?: string[];
+    href: string;
+  };
+  lead?: boolean;
+}
+
+const { segment, lead = false } = Astro.props;
+const variant =
+  segment.id === "newbuild" ? "newbuild" : segment.id === "commercial" ? "commercial" : "country";
+const photo =
+  segment.id === "newbuild"
+    ? PHOTOS["courtyard-green"]
+    : segment.id === "commercial"
+      ? PHOTOS["port-office"]
+      : PHOTOS["country-dusk"];
+---
+
+<article class:list={["segment-card", lead && "segment-card--lead"]}>
+  <a
+    class="segment-card__link"
+    href={withBase(segment.href)}
+    aria-label={`${segment.title}: ${segment.count}`}
+  >
+    <div class="segment-card__media">
+      {photo ? (
+        <Image
+          class="segment-card__photo"
+          src={photo.src}
+          alt={photo.alt}
+          widths={[480, 720, 960, 1280]}
+          sizes="(min-width: 64rem) 44rem, 100vw"
+          loading="lazy"
+        />
+      ) : (
+        <ArchArt variant={variant} class="segment-card__art" />
+      )}
+      <span class="segment-card__index">{segment.index}</span>
+    </div>
+    <div class="segment-card__body">
+      <div class="segment-card__row">
+        <h3>{segment.title}</h3>
+        <span class="segment-card__count">{segment.count}</span>
+      </div>
+      <p>{segment.text}</p>
+      {segment.facts && (
+        <ul class="segment-card__facts" role="list">
+          {segment.facts.map((fact) => (
+            <li>{fact}</li>
+          ))}
+        </ul>
+      )}
+      <span class="segment-card__cta">
+        Смотреть объекты
+        <Icon name="arrow-up-right" size={18} />
+      </span>
+    </div>
+  </a>
+</article>

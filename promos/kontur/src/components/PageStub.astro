@@ -1,0 +1,29 @@
+---
+import Button from "./Button.astro";
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  lead: string;
+  backLabel?: string;
+  backHref?: string;
+}
+
+const { eyebrow, title, lead, backLabel = "На главную", backHref = "/" } = Astro.props;
+---
+
+<section class="page-stub" aria-labelledby="page-title">
+  <div class="container page-stub__inner">
+    <p class="eyebrow">{eyebrow}</p>
+    <h1 id="page-title">{title}</h1>
+    <p class="lead page-stub__lead">{lead}</p>
+    <div class="page-stub__body">
+      <slot />
+    </div>
+    <div class="page-stub__actions">
+      <Button href={backHref} variant="secondary">
+        {backLabel}
+      </Button>
+    </div>
+  </div>
+</section>

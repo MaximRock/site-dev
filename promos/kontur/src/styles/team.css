@@ -1,0 +1,445 @@
+.page-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-6);
+  width: 100%;
+  margin-top: var(--space-8);
+  border-top: var(--border-hairline) solid var(--color-border-default);
+  padding-top: var(--space-5);
+}
+
+.page-stats li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.page-stats strong {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--font-line-heading);
+}
+
+.page-stats span {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.team-lead {
+  padding-block: var(--space-10) var(--space-section);
+}
+
+.team-card {
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+}
+
+.team-card__media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--color-surface-subtle);
+}
+
+.team-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.team-card--lead .team-card__image {
+  max-height: 60vh;
+}
+
+.team-card__monogram {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: var(--color-surface-subtle);
+}
+
+.team-card__monogram::before {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, var(--color-border-default) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border-default) 1px, transparent 1px);
+  background-size: var(--space-8) var(--space-8);
+  mask-image: radial-gradient(ellipse at center, black 18%, transparent 74%);
+  content: "";
+  opacity: 0.55;
+}
+
+.team-card__monogram span {
+  position: relative;
+  z-index: 1;
+  color: var(--color-text-tertiary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.team-card__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.team-card__role {
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--font-tracking-eyebrow);
+  line-height: var(--font-line-caption);
+  text-transform: uppercase;
+}
+
+.team-card__name {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-medium);
+}
+
+.team-card__focus {
+  margin-top: var(--space-1);
+  border-top: var(--border-hairline) solid var(--color-border-default);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  padding-top: var(--space-3);
+}
+
+.team-card--lead {
+  display: grid;
+}
+
+.team-card--lead .team-card__body {
+  align-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+}
+
+.team-card--lead .team-card__name {
+  font-size: var(--font-size-3xl);
+}
+
+.team-card__bio {
+  max-width: var(--font-measure-body);
+  color: var(--color-text-secondary);
+}
+
+.team-card--lead .team-card__focus {
+  margin-top: var(--space-2);
+}
+
+.team-grid {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.team-group {
+  overflow: hidden;
+  margin-top: var(--space-8);
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+}
+
+.team-group img {
+  width: 100%;
+  max-height: 60vh;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.team-group__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  border-top: var(--border-hairline) solid var(--color-border-default);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  padding: var(--space-3) var(--space-4);
+}
+
+.team-group__caption span:first-child {
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.team-agency {
+  background: var(--color-surface-subtle);
+  padding-block: var(--space-section);
+}
+
+.team-agency__inner {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.team-agency__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.team-agency__body h2 {
+  max-width: 18ch;
+  margin-top: var(--space-2);
+}
+
+.team-agency__body > p {
+  max-width: var(--font-measure-body);
+  color: var(--color-text-secondary);
+}
+
+.team-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  width: 100%;
+  margin: 0;
+}
+
+.team-facts div {
+  display: grid;
+  gap: var(--space-1);
+  border-top: var(--border-hairline) solid var(--color-border-default);
+  padding-top: var(--space-2);
+}
+
+.team-facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.team-facts dd {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.team-agency__address {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-style: normal;
+}
+
+.team-agency__address strong {
+  color: var(--color-text-primary);
+  font-family: var(--font-family-display);
+  font-weight: var(--font-weight-semibold);
+}
+
+.team-agency__media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.team-agency__photo {
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-media);
+  background: var(--color-surface-card);
+}
+
+.team-agency__photo img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.team-geography {
+  padding-block: var(--space-section);
+}
+
+.team-geography__inner {
+  display: grid;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.team-geography__media {
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--color-border-default);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-card);
+}
+
+.team-geography__media img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.team-geography__body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.team-geography__body h2 {
+  max-width: 18ch;
+}
+
+.team-geography__body p {
+  max-width: var(--font-measure-body);
+  color: var(--color-text-secondary);
+}
+
+.team-process__list {
+  margin-top: var(--space-8);
+  border-top: var(--border-hairline) solid var(--color-border-default);
+}
+
+.team-process__item {
+  display: grid;
+  grid-template-columns: var(--space-10) minmax(0, 1fr);
+  gap: var(--space-4);
+  border-bottom: var(--border-hairline) solid var(--color-border-default);
+  padding-block: var(--space-5);
+}
+
+.team-process__num {
+  color: var(--color-action-primary);
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--font-tracking-eyebrow);
+}
+
+.team-process__body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.team-process__body h3 {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-medium);
+}
+
+.team-process__item--lead .team-process__body h3 {
+  font-size: var(--font-size-xl);
+}
+
+.team-process__who {
+  color: var(--color-text-tertiary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.team-process__body p:last-child {
+  max-width: var(--font-measure-body);
+  color: var(--color-text-secondary);
+}
+
+@media (min-width: 30rem) {
+  .page-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .team-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .team-agency__media {
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: end;
+  }
+}
+
+@media (min-width: 48rem) {
+  .team-lead {
+    padding-block: var(--space-12) var(--space-section);
+  }
+
+  .team-agency__media {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: stretch;
+  }
+
+  .team-agency__photo {
+    min-height: 0;
+  }
+
+  .team-agency__photo img {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .team-card--lead {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+
+  .team-card--lead .team-card__media {
+    min-height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .team-card--lead .team-card__body {
+    padding: var(--space-8);
+  }
+
+  .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .team-process__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
+    border-top: 0;
+  }
+
+  .team-process__item {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    border-top: var(--border-hairline) solid var(--color-border-default);
+    border-bottom: 0;
+    padding-block: var(--space-4) 0;
+  }
+
+  .team-process__item--lead {
+    grid-column: 1 / -1;
+    grid-template-columns: var(--space-10) minmax(0, 1fr);
+    border-bottom: var(--border-hairline) solid var(--color-border-default);
+    padding-block: 0 var(--space-6);
+  }
+
+  .team-process__item--lead .team-process__body h3 {
+    font-size: var(--font-size-2xl);
+  }
+
+  .team-agency__inner,
+  .team-geography__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .team-agency__inner {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: var(--space-12);
+  }
+
+  .team-geography__inner {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: var(--space-12);
+  }
+}
+
+@media (min-width: 80rem) {
+  .team-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

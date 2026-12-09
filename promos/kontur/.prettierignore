@@ -1,0 +1,7 @@
+.agents/
+.astro/
+.opencode/
+dist/
+node_modules/
+package-lock.json
+src/styles/tokens.css

@@ -1,0 +1,124 @@
+---
+import { Image } from "astro:assets";
+import ArchArt from "./ArchArt.astro";
+import Icon from "./Icon.astro";
+import { PHOTOS } from "../data/media";
+import { PROPERTY_TYPE_LABEL, type Property } from "../data/properties";
+import { formatArea, formatPriceCompact } from "../lib/format";
+import { withBase } from "../lib/withBase";
+
+interface Props {
+  property: Property;
+  variant?: "featured" | "row";
+  artVariant?: "newbuild" | "commercial" | "country" | "interior";
+  order?: number;
+}
+
+const { property, variant = "featured", artVariant: artOverride, order = 0 } = Astro.props;
+const artVariant =
+  artOverride ??
+  (property.type === "newbuild"
+    ? "newbuild"
+    : property.type === "commercial"
+      ? "commercial"
+      : "country");
+const href = withBase(`/catalog/${property.slug}/`);
+const label = `${property.title}, ${property.city}. ${formatPriceCompact(property.priceFrom)}`;
+const photo = property.photos[0] ? PHOTOS[property.photos[0]] : undefined;
+const cardData = {
+  "data-property-card": "",
+  "data-slug": property.slug,
+  "data-type": property.type,
+  "data-price": property.priceFrom,
+  "data-area-from": property.areaFrom,
+  "data-area-to": property.areaTo,
+  "data-rooms": property.roomBands.join(","),
+  "data-city": property.city,
+  "data-order": order,
+};
+---
+
+{variant === "row" && (
+  <article class="property-row" {...cardData}>
+    <a class="property-row__hit" href={href} aria-label={label} />
+    <div class="property-row__media">
+      {photo ? (
+        <Image
+          class="property-row__photo"
+          src={photo.src}
+          alt={photo.alt}
+          widths={[160, 240, 320, 480]}
+          sizes="(min-width: 48rem) 6rem, 5rem"
+          loading="lazy"
+        />
+      ) : (
+        <ArchArt variant={artVariant} class="property-row__art" />
+      )}
+    </div>
+    <div class="property-row__body">
+      <p class="property-row__meta">
+        <span class="chip">{PROPERTY_TYPE_LABEL[property.type]}</span>
+        <span>{property.status}</span>
+      </p>
+      <h3>{property.title}</h3>
+      <p class="property-row__address">
+        {property.city}, {property.address}
+      </p>
+      <p class="property-row__specs">
+        {property.rooms} · {formatArea(property.areaFrom, property.areaTo)}
+      </p>
+    </div>
+    <div class="property-row__price">
+      <span>{formatPriceCompact(property.priceFrom)}</span>
+      <Icon name="arrow-up-right" size={20} />
+    </div>
+  </article>
+)}
+
+{variant === "featured" && (
+  <article class="property-card" {...cardData}>
+    <a class="property-card__hit" href={href} aria-label={label} />
+    <div class="property-card__media">
+      {photo ? (
+        <Image
+          class="property-card__photo"
+          src={photo.src}
+          alt={photo.alt}
+          widths={[480, 720, 960, 1280]}
+          sizes="(min-width: 64rem) 42rem, 100vw"
+          loading="lazy"
+        />
+      ) : (
+        <ArchArt variant={artVariant} class="property-card__art" />
+      )}
+      <span class="chip property-card__type">{PROPERTY_TYPE_LABEL[property.type]}</span>
+    </div>
+    <div class="property-card__body">
+      <p class="property-card__meta">
+        <span>{property.status}</span>
+        <span>
+          {property.city}, {property.address}
+        </span>
+      </p>
+      <h3>{property.title}</h3>
+      <p class="property-card__summary">{property.summary}</p>
+      <dl class="property-card__specs">
+        <div>
+          <dt>Площадь</dt>
+          <dd>{formatArea(property.areaFrom, property.areaTo)}</dd>
+        </div>
+        <div>
+          <dt>Комнаты</dt>
+          <dd>{property.rooms}</dd>
+        </div>
+      </dl>
+      <div class="property-card__foot">
+        <span class="property-card__price">{formatPriceCompact(property.priceFrom)}</span>
+        <span class="property-card__cta">
+          Смотреть объект
+          <Icon name="arrow-right" size={18} />
+        </span>
+      </div>
+    </div>
+  </article>
+)}

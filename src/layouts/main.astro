@@ -5,14 +5,50 @@ import Footer from "../components/Footer.astro";
 import MobileFixedCta from "../components/MobileFixedCta.astro";
 import BackToTop from "../components/BackToTop.astro";
 import CookieConsent from "../components/CookieConsent.astro";
+import JsonLd from "../components/JsonLd.astro";
 import { SITE, COOKIE_CONSENT } from "../data/site.js";
+import {
+  DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
+  DEFAULT_OG_IMAGE_HEIGHT,
+  DEFAULT_OG_IMAGE_WIDTH,
+  SITE_NAME,
+  SITE_URL,
+  buildSiteSchema,
+} from "../data/seo.js";
 
-const { title, description } = Astro.props;
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  noindex?: boolean;
+  ogType?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  ogImageAlt?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath,
+  noindex = false,
+  ogType = "website",
+  ogTitle = title,
+  ogDescription = description,
+  ogImage = DEFAULT_OG_IMAGE,
+  ogImageAlt = DEFAULT_OG_IMAGE_ALT,
+  jsonLd,
+} = Astro.props;
 const metrikaId = SITE.metrikaId;
 const cookieKey = COOKIE_CONSENT.storageKey;
-const site = Astro.site ?? Astro.url;
-const canonical = new URL(Astro.url.pathname, site).href;
-const ogImage = new URL("/logo.png", site).href;
+const site = Astro.site ?? new URL(SITE_URL);
+const canonical = new URL(canonicalPath ?? Astro.url.pathname, site).href;
+const ogImageUrl = new URL(ogImage, site).href;
+const pageSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const structuredData = [...buildSiteSchema(site), ...pageSchemas];
 ---
 
 <!doctype html>
@@ -45,14 +81,10 @@ const ogImage = new URL("/logo.png", site).href;
     </script>
     <meta name="format-detection" content="telephone=no" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="application-name" content="S|L" />
+    <meta name="application-name" content={SITE_NAME} />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta
-      name="keywords"
-      content="создание сайтов, дизайн сайтов, написание сайтов, покупка сайта, сайты, код, дизайн код, заказать сайт, разработка сайтов, сайт под ключ, создание лендинга, веб-студия, сайт для бизнеса"
-    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -60,18 +92,24 @@ const ogImage = new URL("/logo.png", site).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <meta name="robots" content="index, follow" />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="S|L" />
+    <meta name="robots" content={noindex ? "noindex, follow" : "index, follow"} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(DEFAULT_OG_IMAGE_WIDTH)} />
+    <meta property="og:image:height" content={String(DEFAULT_OG_IMAGE_HEIGHT)} />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta property="og:locale" content="ru_RU" />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={ogDescription} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+    <JsonLd data={structuredData} />
 
     {/* Яндекс.Метрика грузится из клиентского скрипта только после согласия на cookie (см. ниже). */}
   </head>

@@ -1,0 +1,67 @@
+---
+interface Props {
+  id: string;
+  name: string;
+  label: string;
+  type?: "text" | "email" | "tel";
+  placeholder?: string;
+  autocomplete?: string;
+  inputmode?: "text" | "email" | "tel" | "numeric";
+  required?: boolean;
+  errorId: string;
+  multiline?: boolean;
+  rows?: number;
+}
+
+const {
+  id,
+  name,
+  label,
+  type = "text",
+  placeholder,
+  autocomplete,
+  inputmode,
+  required = false,
+  errorId,
+  multiline = false,
+  rows = 4,
+} = Astro.props;
+---
+
+<div class="field-group">
+  <label class="field-label" for={id}>
+    {label}
+    {required && (
+      <span class="field-required" aria-hidden="true">
+        *
+      </span>
+    )}
+  </label>
+  {multiline ? (
+    <textarea
+      class="field field--area"
+      id={id}
+      name={name}
+      placeholder={placeholder}
+      autocomplete={autocomplete}
+      required={required}
+      rows={rows}
+      aria-required={required || undefined}
+      aria-describedby={errorId}
+    />
+  ) : (
+    <input
+      class="field"
+      id={id}
+      name={name}
+      type={type}
+      placeholder={placeholder}
+      autocomplete={autocomplete}
+      inputmode={inputmode}
+      required={required}
+      aria-required={required || undefined}
+      aria-describedby={errorId}
+    />
+  )}
+  <p class="field-error" id={errorId} data-field-error={name} hidden></p>
+</div>

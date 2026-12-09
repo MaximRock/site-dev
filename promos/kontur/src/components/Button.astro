@@ -1,0 +1,39 @@
+---
+import { withBase } from "../lib/withBase";
+
+interface Props {
+  href?: string;
+  variant?: "primary" | "secondary" | "ghost" | "inverse";
+  size?: "md" | "sm";
+  type?: "button" | "submit";
+  ariaLabel?: string;
+  dataGoal?: string;
+  class?: string;
+}
+
+const {
+  href,
+  variant = "primary",
+  size = "md",
+  type = "button",
+  ariaLabel,
+  dataGoal,
+  class: className,
+} = Astro.props;
+
+const classes = ["button", `button--${variant}`, size === "sm" && "button--compact", className]
+  .filter(Boolean)
+  .join(" ");
+const resolvedHref =
+  href && href.startsWith("/") && !href.startsWith("//") ? withBase(href) : href;
+---
+
+{href ? (
+  <a class={classes} href={resolvedHref} aria-label={ariaLabel} data-goal={dataGoal}>
+    <slot />
+  </a>
+) : (
+  <button class={classes} type={type} aria-label={ariaLabel} data-goal={dataGoal}>
+    <slot />
+  </button>
+)}

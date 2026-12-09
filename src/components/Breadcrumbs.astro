@@ -1,0 +1,44 @@
+---
+interface Item {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: Item[];
+  class?: string;
+}
+
+const { items, class: className = "" } = Astro.props;
+---
+
+<nav class={`text-xs font-medium tracking-wide ${className}`} aria-label="Хлебные крошки">
+  <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+    {
+      items.map((item, index) => {
+        const isLast = index === items.length - 1;
+        return (
+          <li class="flex items-center gap-2">
+            {item.href && !isLast ? (
+              <a
+                href={item.href}
+                class="inline-flex min-h-6 items-center text-muted transition hover:text-accent-link focus-visible:text-heading active:text-heading"
+              >
+                {item.label}
+              </a>
+            ) : (
+              <span aria-current={isLast ? "page" : undefined} class="text-muted">
+                {item.label}
+              </span>
+            )}
+            {!isLast && (
+              <span aria-hidden="true" class="text-line">
+                /
+              </span>
+            )}
+          </li>
+        );
+      })
+    }
+  </ol>
+</nav>

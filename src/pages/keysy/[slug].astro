@@ -1,0 +1,334 @@
+---
+import Layout from "../../layouts/main.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import FinalCta from "../../components/FinalCta.astro";
+import Icon from "../../components/Icon.astro";
+import type { CaseStudy, ServicePage } from "../../data/catalog.js";
+import { CASE_PAGES, caseHref, getService } from "../../data/catalog.js";
+import {
+  SITE_URL,
+  buildBreadcrumbSchema,
+  buildCaseSchema,
+} from "../../data/seo.js";
+
+export function getStaticPaths() {
+  return CASE_PAGES.map((item) => ({
+    params: { slug: item.slug },
+    props: { item },
+  }));
+}
+
+const { item } = Astro.props as { item: CaseStudy };
+const site = Astro.site ?? new URL(SITE_URL);
+const related = CASE_PAGES.filter((entry) => entry.slug !== item.slug);
+const caseServices = item.services
+  .map((slug) => getService(slug))
+  .filter((service): service is ServicePage => Boolean(service));
+const crumbs = [
+  { name: "Главная", path: "/" },
+  { name: "Кейсы", path: "/keysy/" },
+  { name: item.breadcrumb, path: `/keysy/${item.slug}/` },
+];
+const jsonLd = [
+  buildBreadcrumbSchema(crumbs, site),
+  buildCaseSchema(
+    {
+      name: item.title,
+      description: item.metaDescription,
+      path: `/keysy/${item.slug}/`,
+      image: item.images.desktop[0],
+    },
+    site,
+  ),
+];
+const gallery = [
+  item.images.desktop[1],
+  item.images.desktop[2],
+  item.images.mobile[0],
+  item.images.mobile[1],
+].filter((image): image is string => Boolean(image));
+---
+
+<Layout
+  title={item.metaTitle}
+  description={item.metaDescription}
+  canonicalPath={`/keysy/${item.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="pt-28 pb-16 lg:pt-36 lg:pb-24">
+    <div class="container-x">
+      <Breadcrumbs
+        items={[
+          { label: "Главная", href: "/" },
+          { label: "Кейсы", href: "/keysy/" },
+          { label: item.breadcrumb },
+        ]}
+        class="mb-8"
+      />
+
+      <div class="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
+        <div>
+          <div class="flex flex-wrap gap-2">
+            <span class="chip">{item.type}</span>
+            <span class="chip">{item.niche}</span>
+            <span class="chip">Демо-концепт</span>
+          </div>
+          <h1 class="mt-5">{item.title}</h1>
+          <p class="mt-6 max-w-2xl text-lg text-muted">{item.lead}</p>
+
+          <div class="mt-7 flex flex-wrap gap-3">
+            {
+              item.siteUrl ? (
+                <a
+                  href={item.siteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-primary"
+                  data-goal="case_site"
+                >
+                  Открыть демо
+                  <Icon name="arrowRight" size={16} />
+                </a>
+              ) : (
+                <span class="chip">Промо готовится к публикации</span>
+              )
+            }
+            <a href="#contacts" class="btn btn-ghost">Обсудить похожий проект</a>
+          </div>
+        </div>
+
+        <dl class="card p-5 sm:p-6 lg:mt-10">
+          <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+            <dt class="text-sm text-muted">Ниша</dt>
+            <dd class="text-right font-display font-bold text-heading">{item.niche}</dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-4 border-b border-line py-3">
+            <dt class="text-sm text-muted">Формат</dt>
+            <dd class="text-right font-display font-bold text-heading">{item.type}</dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-4 border-b border-line py-3">
+            <dt class="text-sm text-muted">Визуальный язык</dt>
+            <dd class="max-w-[18rem] text-right text-sm text-body">
+              {item.colors.join(", ")}
+            </dd>
+          </div>
+          <div class="flex items-baseline justify-between gap-4 pt-3">
+            <dt class="text-sm text-muted">Статус</dt>
+            <dd class="text-right text-sm text-body">
+              {item.status ?? "Демо-концепт"}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      {
+        item.images.desktop[0] ? (
+          <figure class="relative mt-10 overflow-hidden rounded-[var(--radius-frame)] border border-edge bg-section">
+            <img
+              src={item.images.desktop[0]}
+              alt={`${item.title}: главный экран для компьютера`}
+              width="1835"
+              height="950"
+              loading="eager"
+              class="aspect-[16/9] w-full object-cover object-top"
+            />
+            <div class="absolute bottom-4 right-4 hidden w-28 overflow-hidden rounded-[var(--radius-frame)] border border-edge bg-deep sm:block sm:bottom-6 sm:right-6 sm:w-36 lg:w-44">
+              <img
+                src={item.images.mobile[0]}
+                alt={`${item.title}: мобильная версия`}
+                width="364"
+                height="748"
+                loading="eager"
+                class="w-full object-cover object-top"
+              />
+            </div>
+          </figure>
+        ) : (
+          <div class="card mt-10 overflow-hidden bg-section p-6 sm:p-10">
+            <p class="eyebrow mb-6">Визуальная подача</p>
+            <p class="font-display text-4xl font-bold tracking-tight text-heading sm:text-6xl">
+              {item.wordmark}
+            </p>
+            <p class="mt-4 max-w-xl font-serif text-2xl leading-snug text-body sm:text-3xl">
+              {item.tagline}
+            </p>
+            <p class="mt-8 max-w-xl text-sm text-muted">
+              Скриншоты появятся после сборки промо-версии. Здесь зафиксированы
+              структура и визуальное направление проекта.
+            </p>
+          </div>
+        )
+      }
+
+      <section class="mt-16 grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start" aria-labelledby="task">
+        <div>
+          <p class="eyebrow mb-4">Задача</p>
+          <h2 id="task">Что нужно было решить</h2>
+        </div>
+        <div>
+          <p class="max-w-3xl text-lg text-body">{item.task}</p>
+          <p class="mt-4 max-w-3xl text-muted">{item.summary}</p>
+        </div>
+      </section>
+
+      <section class="mt-16" aria-labelledby="solution">
+        <div class="grid gap-5 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+          <div>
+            <p class="eyebrow mb-4">Решение</p>
+            <h2 id="solution">Как устроен сайт</h2>
+          </div>
+          <p class="max-w-xl text-sm text-muted lg:justify-self-end">
+            Ниже не список всех экранов, а ключевые решения, которые влияют на
+            восприятие и путь посетителя.
+          </p>
+        </div>
+
+        <ol class="mt-8 divide-y divide-line border-y border-line">
+          {
+            item.solution.map((step, index) => (
+              <li class="grid gap-3 py-5 sm:grid-cols-[auto_1fr] sm:gap-6">
+                <span class="font-display text-xs font-bold tracking-widest text-muted">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <p class="max-w-3xl text-body">{step}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+
+      <section class="mt-16" aria-labelledby="features">
+        <p class="eyebrow mb-4">Детали</p>
+        <h2 id="features">Что реализовано</h2>
+
+        <div class="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+          {
+            item.features.map((feature) => (
+              <div class="border-t border-line pt-4">
+                <h3 class="text-lg">{feature.title}</h3>
+                <p class="mt-1 max-w-prose text-sm text-muted">{feature.text}</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      {
+        gallery.length > 0 && (
+          <section class="mt-16" aria-labelledby="gallery">
+            <p class="eyebrow mb-4">Экраны</p>
+            <h2 id="gallery">Детали проекта</h2>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              {gallery.map((image, index) => (
+                <figure class="card overflow-hidden">
+                  <img
+                    src={image}
+                    alt={`${item.title}: экран ${index + 1}`}
+                    width={image.includes("/mobile-") ? "364" : "1835"}
+                    height={image.includes("/mobile-") ? "748" : "950"}
+                    loading="lazy"
+                    class="w-full object-cover object-top"
+                  />
+                </figure>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <section class="mt-16" aria-labelledby="result">
+        <div class="card bg-section p-6 sm:p-8">
+          <p class="eyebrow mb-4">Результат</p>
+          <h2 id="result">Что получилось</h2>
+          <p class="mt-4 max-w-3xl text-lg text-body">{item.result}</p>
+          <p class="mt-4 max-w-3xl text-sm text-muted">
+            Это демонстрационный концепт. Мы не приводим метрики, которых не
+            было, и не выдаём проект за коммерческий запуск.
+          </p>
+        </div>
+      </section>
+
+      {
+        caseServices.length > 0 && (
+          <section class="mt-16" aria-labelledby="case-services">
+            <div class="grid gap-4 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+              <div>
+                <p class="eyebrow mb-4">Форматы</p>
+                <h2 id="case-services">Похожая задача?</h2>
+              </div>
+              <p class="max-w-xl text-sm text-muted lg:justify-self-end">
+                Если задача близка, посмотрите подходящие услуги. Состав и смету
+                считаем после разбора, без привязки к этому кейсу.
+              </p>
+            </div>
+
+            <div class="mt-6 grid gap-4 sm:grid-cols-2">
+              {caseServices.map((service) => (
+                <a
+                  href={`/uslugi/${service.slug}/`}
+                  class="card group flex flex-col p-5 transition hover:bg-card-hover"
+                >
+                  <span class="font-display text-xs font-bold tracking-widest text-muted">
+                    Услуга
+                  </span>
+                  <span class="mt-2 font-display text-xl font-bold text-heading transition group-hover:text-accent-link">
+                    {service.shortTitle}
+                  </span>
+                  <span class="mt-2 text-sm text-muted">{service.cardText}</span>
+                  <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-link">
+                    Подробнее
+                    <Icon name="arrowRight" size={14} />
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      <section class="mt-16" aria-labelledby="other-cases">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p class="eyebrow mb-4">Другие кейсы</p>
+            <h2 id="other-cases">Посмотреть ещё</h2>
+          </div>
+          <a
+            href="/keysy/"
+            class="inline-flex min-h-11 items-center gap-2 font-display text-sm font-semibold text-accent-link transition hover:text-heading focus-visible:text-heading active:text-heading"
+          >
+            Все кейсы
+            <Icon name="arrowRight" size={16} />
+          </a>
+        </div>
+
+        <ul class="mt-6 divide-y divide-line border-y border-line">
+          {
+            related.map((entry) => (
+              <li>
+                <a
+                  href={caseHref(entry.slug)}
+                  class="group flex flex-wrap items-center justify-between gap-4 py-5 transition hover:bg-wash focus-visible:bg-wash"
+                >
+                  <span>
+                    <span class="block font-display text-lg font-bold text-heading transition group-hover:text-accent-link">
+                      {entry.title}
+                    </span>
+                    <span class="mt-1 block text-sm text-muted">{entry.niche}</span>
+                  </span>
+                  <span
+                    class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-edge text-heading transition group-hover:border-heading group-hover:bg-deep"
+                    aria-hidden="true"
+                  >
+                    <Icon name="arrowRight" size={16} />
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </div>
+
+    <FinalCta />
+  </main>
+</Layout>

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://design-tokens.github.io/community-group/format/",
+  "radius": {
+    "media": {
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "control": {
+      "$type": "dimension",
+      "$value": "3px"
+    },
+    "card": {
+      "$type": "dimension",
+      "$value": "6px"
+    },
+    "frame": {
+      "$type": "dimension",
+      "$value": "8px"
+    },
+    "pill": {
+      "$type": "dimension",
+      "$value": "999px"
+    }
+  },
+  "blur": {
+    "backdrop": {
+      "$type": "dimension",
+      "$value": "8px"
+    }
+  },
+  "border": {
+    "hairline": {
+      "$type": "dimension",
+      "$value": "1px"
+    },
+    "focus-width": {
+      "$type": "dimension",
+      "$value": "2px"
+    },
+    "focus-offset": {
+      "$type": "dimension",
+      "$value": "3px"
+    }
+  }
+}

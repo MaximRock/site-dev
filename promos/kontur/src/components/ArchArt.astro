@@ -1,0 +1,128 @@
+---
+interface Props {
+  variant: "newbuild" | "commercial" | "country" | "interior";
+  class?: string;
+}
+
+const { variant, class: className } = Astro.props;
+
+function windowGrid(
+  cols: number,
+  rows: number,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  gapX: number,
+  gapY: number,
+  accentEvery: number,
+) {
+  return Array.from({ length: cols * rows }, (_, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    return {
+      x: x + col * (w + gapX),
+      y: y + row * (h + gapY),
+      w,
+      h,
+      accent: i % accentEvery === 0,
+    };
+  });
+}
+
+const windowsA = windowGrid(4, 7, 104, 210, 20, 18, 14, 24, 7);
+const windowsB = windowGrid(5, 9, 296, 130, 22, 18, 12, 26, 9);
+const windowsC = windowGrid(4, 6, 532, 250, 20, 18, 12, 24, 6);
+const panels = Array.from({ length: 15 }, (_, i) => ({ x: 80 + i * 44, y: 190, w: 32, h: 290 }));
+---
+
+<svg
+  class:list={["arch-art", `arch-art--${variant}`, className]}
+  viewBox="0 0 800 600"
+  preserveAspectRatio="xMidYMid slice"
+  aria-hidden="true"
+  focusable="false"
+>
+  <rect class="art-bg" width="800" height="600"></rect>
+
+  {variant === "newbuild" && (
+    <>
+      <rect class="art-ground" y="520" width="800" height="80" />
+      <circle class="art-accent-soft" cx="650" cy="112" r="44" />
+      <rect class="art-mass" x="90" y="190" width="150" height="330" />
+      {windowsA.map((w) => (
+        <rect
+          class:list={["art-window", w.accent && "art-window--on"]}
+          x={w.x}
+          y={w.y}
+          width={w.w}
+          height={w.h}
+        />
+      ))}
+      <rect class="art-mass" x="280" y="110" width="200" height="410" />
+      {windowsB.map((w) => (
+        <rect
+          class:list={["art-window", w.accent && "art-window--on"]}
+          x={w.x}
+          y={w.y}
+          width={w.w}
+          height={w.h}
+        />
+      ))}
+      <rect class="art-mass" x="520" y="230" width="140" height="290" />
+      {windowsC.map((w) => (
+        <rect
+          class:list={["art-window", w.accent && "art-window--on"]}
+          x={w.x}
+          y={w.y}
+          width={w.w}
+          height={w.h}
+        />
+      ))}
+      <path class="art-line" d="M0 540H800M0 565H800M0 590H800" fill="none" />
+    </>
+  )}
+
+  {variant === "commercial" && (
+    <>
+      <rect class="art-ground" y="520" width="800" height="80" />
+      <rect class="art-mass-soft" x="60" y="170" width="680" height="350" />
+      {panels.map((p) => (
+        <rect class="art-glass" x={p.x} y={p.y} width={p.w} height={p.h} />
+      ))}
+      <rect class="art-accent" x="60" y="170" width="680" height="8" />
+      <rect class="art-accent-soft" x="340" y="430" width="120" height="90" />
+      <path class="art-line" d="M0 540H800M0 565H800" fill="none" />
+    </>
+  )}
+
+  {variant === "country" && (
+    <>
+      <rect class="art-ground" y="500" width="800" height="100" />
+      <path class="art-mass-soft" d="M0 500 C 120 458, 240 470, 360 500 Z" opacity=".45" />
+      <path class="art-mass-soft" d="M440 500 C 560 462, 680 474, 800 500 Z" opacity=".45" />
+      <rect class="art-mass" x="230" y="300" width="340" height="180" />
+      <rect class="art-accent" x="200" y="286" width="400" height="14" />
+      <rect class="art-window art-window--on" x="260" y="330" width="130" height="120" />
+      <rect class="art-window" x="420" y="330" width="120" height="120" />
+      <path class="art-mass" d="M110 500 L150 378 L190 500 Z" opacity=".9" />
+      <path class="art-mass" d="M648 500 L700 356 L752 500 Z" opacity=".9" />
+      <path class="art-line" d="M0 500H800" fill="none" />
+    </>
+  )}
+
+  {variant === "interior" && (
+    <>
+      <rect class="art-ground" y="440" width="800" height="160" />
+      <rect class="art-accent-soft" x="470" y="80" width="260" height="320" />
+      <rect class="art-mass-soft" x="500" y="200" width="40" height="200" opacity=".25" />
+      <rect class="art-mass-soft" x="560" y="160" width="50" height="240" opacity=".25" />
+      <rect class="art-mass-soft" x="630" y="230" width="60" height="170" opacity=".25" />
+      <path class="art-line" d="M470 80H730V400H470Z M600 80V400 M470 240H730" fill="none" />
+      <rect class="art-mass-soft" x="120" y="320" width="280" height="48" rx="6" />
+      <rect class="art-mass" x="120" y="360" width="280" height="90" rx="6" />
+      <rect class="art-mass-soft" x="320" y="470" width="150" height="10" />
+      <path class="art-line" d="M340 480V530M450 480V530" fill="none" />
+    </>
+  )}
+</svg>
