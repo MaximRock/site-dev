@@ -10,19 +10,14 @@ const c = COOKIE_CONSENT;
       id="cookie-consent"
       hidden
       data-storage-key={c.storageKey}
-      role="dialog"
-      aria-modal="true"
+      role="region"
       aria-label="Согласие на использование cookie"
-      class="fixed inset-x-0 bottom-0 z-[60] px-3 pb-[calc(0.75rem_+_env(safe-area-inset-bottom))] lg:bottom-6 lg:px-4 lg:pb-0"
+      class="mb-3 border-b border-edge bg-surface"
     >
-      <div class="container-x">
-        <div
-          data-cookie-dialog
-          tabindex="-1"
-          class="cookie-panel mx-auto max-w-xl p-4 sm:p-5 lg:ml-auto lg:mr-0"
-        >
-          <div class="flex flex-col gap-4">
-            <p class="text-sm text-body">
+      <div class="container-x py-3 sm:py-4">
+        <div class="cookie-inner">
+          <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+            <p class="max-w-3xl text-sm text-body">
               {c.text}{" "}
               <a
                 href={c.policyHref}
@@ -35,7 +30,13 @@ const c = COOKIE_CONSENT;
               <button type="button" data-cookie-action="reject" class="btn btn-neutral btn-sm">
                 {c.rejectAllLabel}
               </button>
-              <button type="button" data-cookie-action="customize" class="btn btn-neutral btn-sm">
+              <button
+                type="button"
+                data-cookie-action="customize"
+                class="btn btn-neutral btn-sm"
+                aria-expanded={false}
+                aria-controls="cookie-custom-panel"
+              >
                 {c.customizeLabel}
               </button>
               <button
@@ -48,7 +49,7 @@ const c = COOKIE_CONSENT;
             </div>
           </div>
 
-          <div data-cookie-panel hidden class="mt-4 border-t border-edge pt-4">
+          <div id="cookie-custom-panel" data-cookie-panel hidden class="mt-3 border-t border-edge pt-3">
             <ul class="flex flex-col gap-4">
               {c.categories.map((cat) => (
                 <li class="flex items-start gap-3">
@@ -80,19 +81,54 @@ const c = COOKIE_CONSENT;
   )
 }
 
+<script is:inline>
+  (() => {
+    const root = document.getElementById("cookie-consent");
+    if (!root) return;
+
+    const key = root.dataset.storageKey || "sl-cookie-consent";
+    let stored = false;
+    try {
+      stored = !!localStorage.getItem(key);
+    } catch {
+      stored = false;
+    }
+    if (stored) return;
+
+    root.hidden = false;
+
+    const html = document.documentElement;
+    const sync = () => {
+      if (root.hidden) {
+        html.style.removeProperty("--consent-h");
+        return;
+      }
+      // Header is absolutely positioned: offset it by the strip height plus
+      // the strip bottom margin, so it sits below the banner, not under it.
+      const gap = parseFloat(getComputedStyle(root).marginBottom) || 0;
+      html.style.setProperty("--consent-h", root.offsetHeight + gap + "px");
+    };
+    sync();
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(sync).observe(root);
+    } else {
+      window.addEventListener("resize", sync, { passive: true });
+    }
+  })();
+</script>
+
 <style>
-  .cookie-panel {
-    border: 1px solid var(--color-edge);
-    border-radius: var(--radius-card);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-sheet);
+  .cookie-inner {
     max-height: calc(100dvh - 1.5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
-  .cookie-panel:focus {
-    outline: none;
+  /* Pressed state must be visible on the control itself, not only in ARIA. */
+  [data-cookie-action="customize"][aria-expanded="true"] {
+    border-color: var(--color-accent);
+    background: var(--color-card-hover);
   }
 </style>
 
@@ -112,28 +148,12 @@ const c = COOKIE_CONSENT;
       return { necessary: true as const, analytics, webvisor: analytics && !!prefs?.webvisor };
     };
 
-    const focusable = () =>
-      Array.from(
-        root.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      ).filter((el) => !el.closest("[hidden]"));
-
-    let lastFocused: HTMLElement | null = null;
-
     const hide = () => {
       root.hidden = true;
-      lastFocused?.focus({ preventScroll: true });
-      lastFocused = null;
-    };
-
-    const show = () => {
-      if (!root.hidden) return;
-      lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      root.hidden = false;
-      root
-        .querySelector<HTMLElement>("[data-cookie-dialog]")
-        ?.focus({ preventScroll: true });
+      document.documentElement.style.removeProperty("--consent-h");
+      // The strip acted from the in-flow control that had focus; move focus
+      // to the start of the page content instead of dropping it on <body>.
+      document.getElementById("main")?.focus({ preventScroll: true });
     };
 
     const read = () => {
@@ -184,6 +204,7 @@ const c = COOKIE_CONSENT;
             fillPanel(read() || { analytics: false, webvisor: false });
             if (panel) {
               panel.hidden = !panel.hidden;
+              btn.setAttribute("aria-expanded", String(!panel.hidden));
               if (panel.hidden) {
                 btn.focus({ preventScroll: true });
               } else {
@@ -200,26 +221,5 @@ const c = COOKIE_CONSENT;
         }
       });
     });
-
-    root.addEventListener("keydown", (event) => {
-      if (event.key !== "Tab") return;
-      const items = focusable();
-      if (!items.length) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (!items.includes(active as HTMLElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      } else if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    });
-
-    if (!read()) show();
   }
 </script>

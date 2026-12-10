@@ -38,7 +38,7 @@ const jsonLd = [
       name: item.title,
       description: item.metaDescription,
       path: `/keysy/${item.slug}/`,
-      image: item.images.desktop[0],
+      image: caseImage(item.images.desktop[0]).src,
     },
     site,
   ),

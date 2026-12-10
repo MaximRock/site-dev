@@ -126,6 +126,13 @@ const {
 </Layout>
 
 <style>
+  /* Chromium hides closed details content via content-visibility, but still
+     reports geometry for its links. Hide it explicitly so layout gates and
+     assistive tooling see only what is actually on screen. */
+  .legal-toc:not([open]) > nav {
+    display: none;
+  }
+
   .legal-toc__summary::-webkit-details-marker {
     display: none;
   }

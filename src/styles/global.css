@@ -204,6 +204,11 @@ html {
     transform: none;
   }
 
+  /* Skip-link / consent target: a landmark, not a control. */
+  main:focus {
+    outline: none;
+  }
+
   html.theme-transition,
   html.theme-transition *,
   html.theme-transition *::before,

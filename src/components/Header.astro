@@ -51,7 +51,8 @@ const isCurrent = (href: string) =>
         aria-controls="mobile-menu"
         aria-label="Открыть меню"
       >
-        <Icon name="menu" size={22} />
+        <Icon name="menu" size={22} class="menu-icon-open" />
+        <Icon name="close" size={22} class="menu-icon-close" />
       </button>
     </div>
   </div>
@@ -139,7 +140,7 @@ const isCurrent = (href: string) =>
 <style>
   .site-header {
     position: absolute;
-    top: var(--header-offset);
+    top: calc(var(--header-offset) + var(--consent-h, 0px));
     left: 50%;
     z-index: 40;
     width: min(
@@ -298,6 +299,20 @@ const isCurrent = (href: string) =>
 
   .site-menu-btn:active {
     transform: translateY(1px);
+  }
+
+  /* The toggle itself must show its state, not just screen readers.
+     Icons render inside the child Icon component, outside scoping. */
+  .site-menu-btn :global(.menu-icon-close) {
+    display: none;
+  }
+
+  .site-menu-btn[aria-expanded="true"] :global(.menu-icon-open) {
+    display: none;
+  }
+
+  .site-menu-btn[aria-expanded="true"] :global(.menu-icon-close) {
+    display: block;
   }
 
   .site-menu {
