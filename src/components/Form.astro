@@ -133,6 +133,7 @@ import Icon from "./Icon.astro";
   const status = document.getElementById("form-status") as HTMLElement | null;
   const success = document.getElementById("form-success") as HTMLElement | null;
   const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement | null;
+  let formStarted = false;
 
   function setStatus(message: string, kind: "success" | "error", withTelegram = false) {
     if (!status) return;
@@ -260,10 +261,17 @@ import Icon from "./Icon.astro";
     }
   });
 
+  form?.addEventListener("focusin", (event) => {
+    if (formStarted) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    formStarted = true;
+    (window as any).__track?.("form_start");
+  });
+
   form
     ?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")
     .forEach((el) => {
-      el.addEventListener("focus", () => (window as any).__track?.("form_start"), { once: true });
       el.addEventListener("input", () => {
         el.classList.remove("field-error");
         el.removeAttribute("aria-invalid");

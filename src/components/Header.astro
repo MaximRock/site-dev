@@ -105,7 +105,7 @@ const isCurrent = (href: string) =>
   <div class="container-x site-menu__foot">
     <div class="site-menu__contacts">
       <a href={phoneUrl} data-goal="phone_click">{phone}</a>
-      <a href={emailUrl}>{email}</a>
+      <a href={emailUrl} data-goal="email_click">{email}</a>
     </div>
     <div class="site-menu__socials">
       <a
@@ -124,7 +124,7 @@ const isCurrent = (href: string) =>
       >
         WhatsApp
       </a>
-      <a href={max} target="_blank" rel="noopener noreferrer">MAX</a>
+      <a href={max} target="_blank" rel="noopener noreferrer" data-goal="max_click">MAX</a>
     </div>
     <a
       href="/#contacts"

@@ -70,6 +70,7 @@ const jsonLd = [
           href={caseHref(featured.slug)}
           class="card group block overflow-hidden"
           aria-label={`Смотреть кейс: ${featured.title}`}
+          data-goal="case_view"
         >
           <Image
             src={caseImage(featured.images.desktop[0])}
@@ -90,13 +91,14 @@ const jsonLd = [
             <a
               href={caseHref(featured.slug)}
               class="transition hover:text-accent-link focus-visible:text-accent-link active:text-accent-link"
+              data-goal="case_view"
             >
               {featured.title}
             </a>
           </h2>
           <p class="mt-4 text-body">{featured.lead}</p>
           <div class="mt-6 flex flex-wrap gap-3">
-            <a href={caseHref(featured.slug)} class="btn btn-primary">
+            <a href={caseHref(featured.slug)} class="btn btn-primary" data-goal="case_view">
               Смотреть кейс
               <Icon name="arrowRight" size={16} />
             </a>
@@ -124,6 +126,7 @@ const jsonLd = [
                 <a
                   href={caseHref(item.slug)}
                   class="group grid gap-5 py-6 transition hover:bg-wash focus-visible:bg-wash sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-6"
+                  data-goal="case_view"
                 >
                   <span class="block w-full overflow-hidden rounded-[var(--radius-frame)] border border-edge bg-section sm:w-44">
                     {item.images.desktop[0] ? (
