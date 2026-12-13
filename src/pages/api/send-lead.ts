@@ -1,4 +1,5 @@
 import { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID } from "astro:env/server";
+import { leadTaskLabel } from "../../data/lead";
 
 export const prerender = false;
 
@@ -34,7 +35,7 @@ export async function POST({ request }: { request: Request }) {
 
   const name = String(payload.name ?? "").trim();
   const contact = String(payload.contact ?? "").trim();
-  const subject = String(payload.subject ?? "").trim();
+  const taskLabel = leadTaskLabel(String(payload.task ?? "").trim()) ?? "не указана";
   const comment = String(payload.comment ?? "").trim();
   const consent = payload.consent === true;
 
@@ -47,9 +48,9 @@ export async function POST({ request }: { request: Request }) {
 
   const text =
     "Новая заявка\n\n" +
+    `Задача: ${taskLabel}\n` +
     `Имя: ${name}\n` +
     `Контакт: ${contact}\n` +
-    `Тема: ${subject || "не указано"}\n` +
     `Комментарий: ${comment || "не указано"}\n` +
     (consent ? "Согласие: да" : "Согласие: нет");
 

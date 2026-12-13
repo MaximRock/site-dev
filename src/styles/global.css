@@ -417,54 +417,6 @@ html {
     border-color: var(--color-error);
   }
 
-  .subject-select {
-    position: relative;
-  }
-  .subject-select__button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    text-align: left;
-    cursor: pointer;
-  }
-  .subject-select__chevron {
-    color: var(--color-muted);
-    transition: transform var(--motion-fast) ease;
-  }
-  .subject-select__button[aria-expanded="true"] .subject-select__chevron {
-    transform: rotate(180deg);
-  }
-  .subject-select__list {
-    position: absolute;
-    z-index: 30;
-    inset-inline: 0;
-    top: calc(100% + 0.4rem);
-    max-height: 17rem;
-    overflow: auto;
-    padding: 0.25rem;
-    border-radius: var(--radius-control);
-    border: 1px solid var(--color-edge);
-    background-color: var(--color-card);
-    box-shadow: var(--shadow-popover);
-  }
-  .subject-select__option {
-    padding: 0.6rem 0.85rem;
-    border-radius: var(--radius-control);
-    color: var(--color-body);
-    cursor: pointer;
-    list-style: none;
-  }
-  .subject-select__option:hover,
-  .subject-select__option.is-active {
-    background-color: var(--color-wash-hover);
-    color: var(--color-heading);
-  }
-  .subject-select__option[aria-selected="true"] {
-    color: var(--color-heading);
-    background-color: var(--color-wash);
-  }
-
   .option {
     @apply w-full border border-edge px-5 py-4 text-left font-display text-base font-semibold text-body;
     border-radius: var(--radius-control);
@@ -482,6 +434,66 @@ html {
     color: var(--color-heading);
     border-color: var(--color-accent);
     background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+
+  .task-option {
+    @apply flex w-full cursor-pointer items-center gap-3 border border-edge px-4 py-3 text-left font-display text-base font-semibold text-body;
+    min-height: var(--control-height);
+    border-radius: var(--radius-control);
+    background-color: var(--color-wash);
+    transition:
+      border-color var(--motion-fast) ease,
+      background-color var(--motion-fast) ease,
+      color var(--motion-fast) ease;
+  }
+  .task-option:hover {
+    color: var(--color-heading);
+    border-color: color-mix(in srgb, var(--color-heading) 40%, var(--color-edge));
+    background-color: var(--color-wash-hover);
+  }
+  .task-option:active {
+    border-color: color-mix(in srgb, var(--color-heading) 55%, var(--color-edge));
+    background-color: var(--color-wash-hover);
+  }
+  .task-option:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-heading);
+    outline-offset: var(--focus-ring-offset);
+  }
+  .task-option:has(input:checked) {
+    color: var(--color-heading);
+    border-color: var(--color-accent);
+    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+  .task-option:has(input:disabled) {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .task-option:has(input:disabled):hover,
+  .task-option:has(input:disabled):active {
+    color: var(--color-body);
+    border-color: var(--color-edge);
+    background-color: var(--color-wash);
+  }
+  .task-option__dot {
+    @apply inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-edge;
+    background-color: var(--color-card);
+    transition:
+      border-color var(--motion-fast) ease,
+      background-color var(--motion-fast) ease;
+  }
+  .task-option__dot::after {
+    @apply block h-2 w-2 rounded-full;
+    background-color: transparent;
+    transition: background-color var(--motion-fast) ease;
+  }
+  .task-option:has(input:checked) .task-option__dot {
+    border-color: var(--color-accent);
+  }
+  .task-option:has(input:checked) .task-option__dot::after {
+    background-color: var(--color-accent);
+  }
+  .task-option__label {
+    min-width: 0;
   }
 
   .mockup {

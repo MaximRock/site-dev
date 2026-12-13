@@ -1,5 +1,6 @@
 ---
 import { CONTACTS } from "../data/site.js";
+import { LEAD_TASK_OPTIONS } from "../data/lead";
 import Icon from "./Icon.astro";
 ---
 
@@ -46,15 +47,50 @@ import Icon from "./Icon.astro";
       </div>
     </div>
 
+    <fieldset class="mt-5 min-w-0" data-task-group aria-describedby="f-task-error">
+      <legend class="field-label">
+        Что нужно сделать? <span class="text-accent-link" aria-hidden="true">*</span>
+      </legend>
+      <div class="grid gap-2 sm:grid-cols-2">
+        {
+          LEAD_TASK_OPTIONS.map((option, index) => (
+            <label
+              class:list={[
+                "task-option",
+                index === LEAD_TASK_OPTIONS.length - 1 && "sm:col-span-2",
+              ]}
+              for={`f-task-${option.value}`}
+            >
+              <input
+                id={`f-task-${option.value}`}
+                name="task"
+                type="radio"
+                value={option.value}
+                class="sr-only"
+                required={index === 0}
+              />
+              <span class="task-option__dot" aria-hidden="true" />
+              <span class="task-option__label">{option.label}</span>
+            </label>
+          ))
+        }
+      </div>
+      <p
+        id="f-task-error"
+        class="mt-1.5 hidden text-sm text-error"
+        data-field-error="task"
+      ></p>
+    </fieldset>
+
     <div class="mt-5">
       <label for="f-comment" class="field-label">
-        Что нужно сделать? <span class="font-normal text-muted">(необязательно)</span>
+        Детали задачи <span class="font-normal text-muted">(необязательно)</span>
       </label>
       <textarea
         id="f-comment"
         name="comment"
         rows={3}
-        placeholder="Коротко расскажите о задаче"
+        placeholder="Коротко о бизнесе, сроках и пожеланиях"
         class="field"
         aria-describedby="f-comment-error"
       ></textarea>
@@ -133,6 +169,7 @@ import Icon from "./Icon.astro";
   const status = document.getElementById("form-status") as HTMLElement | null;
   const success = document.getElementById("form-success") as HTMLElement | null;
   const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement | null;
+  const taskGroup = document.querySelector<HTMLFieldSetElement>("[data-task-group]");
   let formStarted = false;
 
   function setStatus(message: string, kind: "success" | "error", withTelegram = false) {
@@ -179,6 +216,7 @@ import Icon from "./Icon.astro";
 
       const name = String(data.get("name") ?? "").trim();
       const contact = String(data.get("contact") ?? "").trim();
+      const task = String(data.get("task") ?? "").trim();
       const comment = String(data.get("comment") ?? "").trim();
       const consent = data.get("consent") === "on";
 
@@ -195,12 +233,23 @@ import Icon from "./Icon.astro";
       if (!name) errors.name = "Введите имя";
       if (!contact) errors.contact = "Укажите телефон или Telegram";
       else if (contact.length < 6) errors.contact = "Контакт слишком короткий";
+      if (!task) errors.task = "Выберите задачу";
       if (!consent) errors.consent = "Нужно согласие на обработку данных";
 
       Object.keys(errors).forEach((id) => {
-        const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${id}"]`);
         const errEl = form.querySelector<HTMLElement>(`[data-field-error="${id}"]`);
-        if (input && errEl) {
+        if (!errEl) return;
+
+        if (id === "task") {
+          taskGroup?.setAttribute("aria-invalid", "true");
+          errEl.textContent = errors[id];
+          errEl.classList.remove("hidden");
+          if (!firstError) firstError = form.querySelector<HTMLInputElement>('input[name="task"]');
+          return;
+        }
+
+        const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${id}"]`);
+        if (input) {
           input.classList.add("field-error");
           input.setAttribute("aria-invalid", "true");
           errEl.textContent = errors[id];
@@ -225,7 +274,7 @@ import Icon from "./Icon.astro";
       fetch("/api/send-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, contact, comment, consent }),
+        body: JSON.stringify({ name, contact, task, comment, consent }),
         signal: controller.signal,
       })
         .then((res) => res.json())
@@ -282,6 +331,19 @@ import Icon from "./Icon.astro";
         }
       });
     });
+
+  taskGroup?.addEventListener("change", () => {
+    taskGroup.removeAttribute("aria-invalid");
+    taskGroup.querySelectorAll<HTMLInputElement>('input[name="task"]').forEach((el) => {
+      el.classList.remove("field-error");
+      el.removeAttribute("aria-invalid");
+    });
+    const errEl = form?.querySelector<HTMLElement>('[data-field-error="task"]');
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+    }
+  });
 
   const consentEl = document.getElementById("f-consent") as HTMLInputElement | null;
   consentEl?.addEventListener("change", () => {
