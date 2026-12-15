@@ -4,6 +4,9 @@ dist/
 .env
 .direnv/
 
+# Local lead store for the Telegram bot (stage 1+)
+.data/
+
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 graft/
 

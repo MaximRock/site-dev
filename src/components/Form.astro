@@ -11,6 +11,19 @@ import Icon from "./Icon.astro";
     novalidate
     aria-describedby="form-status"
   >
+    <div class="sr-only" aria-hidden="true">
+      <label for="f-website">Сайт</label>
+      <input
+        id="f-website"
+        name="website"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+    <input type="hidden" name="formStartedAt" value="" />
+    <input type="hidden" name="idempotencyKey" value="" />
+
     <div class="grid gap-5 sm:grid-cols-2">
       <div>
         <label for="f-name" class="field-label">
@@ -161,6 +174,29 @@ import Icon from "./Icon.astro";
       Спасибо! Мы получили вашу заявку. Свяжемся с вами в течение рабочего дня и
       договоримся о времени бесплатного разбора.
     </p>
+    <a
+      id="form-telegram-start"
+      class="btn btn-primary mt-6 w-full sm:w-auto"
+      href={CONTACTS.telegramBot}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-goal="form_telegram_start"
+      hidden
+    >
+      Продолжить в Telegram
+    </a>
+    <p id="form-telegram-fallback" class="mt-6 text-sm text-muted">
+      Продолжите диалог в{" "}
+      <a
+        href={CONTACTS.telegramBot}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-medium text-accent-link underline underline-offset-2 hover:text-accent2"
+        data-goal="form_telegram"
+      >
+        Telegram
+      </a>.
+    </p>
   </div>
 </div>
 
@@ -170,7 +206,25 @@ import Icon from "./Icon.astro";
   const success = document.getElementById("form-success") as HTMLElement | null;
   const submitBtn = document.getElementById("submit-btn") as HTMLButtonElement | null;
   const taskGroup = document.querySelector<HTMLFieldSetElement>("[data-task-group]");
+  const telegramStart = document.getElementById("form-telegram-start") as HTMLAnchorElement | null;
+  const telegramFallback = document.getElementById("form-telegram-fallback") as HTMLElement | null;
+  const formStartedAtInput = form?.querySelector<HTMLInputElement>('input[name="formStartedAt"]');
+  const idempotencyInput = form?.querySelector<HTMLInputElement>('input[name="idempotencyKey"]');
   let formStarted = false;
+
+  function createIdempotencyKey(): string {
+    if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  function isTelegramStartUrl(value: unknown): value is string {
+    return typeof value === "string" && /^https:\/\/t\.me\/[A-Za-z0-9_]+\?start=[A-Za-z0-9_-]+$/.test(value);
+  }
+
+  if (formStartedAtInput) formStartedAtInput.value = new Date().toISOString();
+  if (idempotencyInput) idempotencyInput.value = createIdempotencyKey();
 
   function setStatus(message: string, kind: "success" | "error", withTelegram = false) {
     if (!status) return;
@@ -186,10 +240,21 @@ import Icon from "./Icon.astro";
     }
   }
 
-  function showSuccess() {
+  function showSuccess(telegramStartUrl: unknown) {
     ;(window as any).__track?.("form_submit");
-    form.hidden = true;
+    if (form) form.hidden = true;
     if (success) success.hidden = false;
+
+    if (telegramStart && telegramFallback) {
+      if (isTelegramStartUrl(telegramStartUrl)) {
+        telegramStart.href = telegramStartUrl;
+        telegramStart.hidden = false;
+        telegramFallback.hidden = true;
+      } else {
+        telegramStart.hidden = true;
+        telegramFallback.hidden = false;
+      }
+    }
 
     success?.scrollIntoView({ behavior: "smooth", block: "center" });
 
@@ -219,6 +284,9 @@ import Icon from "./Icon.astro";
       const task = String(data.get("task") ?? "").trim();
       const comment = String(data.get("comment") ?? "").trim();
       const consent = data.get("consent") === "on";
+      const website = String(data.get("website") ?? "").trim();
+      const formStartedAt = String(data.get("formStartedAt") ?? "").trim();
+      const idempotencyKey = String(data.get("idempotencyKey") ?? "").trim();
 
       let firstError: HTMLElement | null = null;
       const errors: Record<string, string> = {};
@@ -274,13 +342,23 @@ import Icon from "./Icon.astro";
       fetch("/api/send-lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, contact, task, comment, consent }),
+        body: JSON.stringify({
+          name,
+          contact,
+          task,
+          comment,
+          consent,
+          website,
+          formStartedAt,
+          idempotencyKey,
+        }),
         signal: controller.signal,
       })
         .then((res) => res.json())
-        .then((result: { ok?: boolean; message?: string }) => {
+        .then((result: { ok?: boolean; message?: string; telegramStartUrl?: string | null }) => {
           if (result.ok) {
-            showSuccess();
+            showSuccess(result.telegramStartUrl);
+            if (idempotencyInput) idempotencyInput.value = createIdempotencyKey();
           } else {
             throw new Error(result.message || "telegram rejected");
           }

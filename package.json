@@ -12,7 +12,13 @@
     "start": "node ./dist/server/entry.mjs",
     "astro": "astro",
     "seo:assets": "node scripts/build-seo-assets.mjs",
-    "seo:audit": "node scripts/seo-audit.mjs"
+    "seo:audit": "node scripts/seo-audit.mjs",
+    "test:lead-store": "node --experimental-strip-types scripts/lead-store-smoke.mjs",
+    "test:lead-intake": "node --experimental-strip-types scripts/lead-intake-smoke.mjs",
+    "test:lead-intake-http": "node scripts/lead-intake-http-smoke.mjs",
+    "test:telegram-bot": "node --experimental-strip-types scripts/telegram-bot-smoke.mjs",
+    "test:telegram-webhook-http": "node scripts/telegram-webhook-http-smoke.mjs",
+    "test:privacy-policy": "node --experimental-strip-types scripts/privacy-policy-smoke.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^7.0.5",

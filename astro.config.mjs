@@ -32,6 +32,16 @@ export default defineConfig({
         access: 'secret',
         optional: true,
       }),
+      TELEGRAM_WEBHOOK_SECRET: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
+      LEAD_STORE_PATH: envField.string({
+        context: 'server',
+        access: 'secret',
+        optional: true,
+      }),
     },
   },
 });
