@@ -30,17 +30,26 @@ function json(status: number, ok: boolean): Response {
   });
 }
 
+function getOwnerUserId(): number | undefined {
+  const raw = process.env.TELEGRAM_OWNER_USER_ID?.trim();
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 function getWebhook(
   botToken: string,
   ownerChatId: number,
   webhookSecret: string,
 ): TelegramWebhook {
   const telegramApiBase = getTelegramApiBase();
-  const key = `${botToken}\u0000${ownerChatId}\u0000${webhookSecret}\u0000${telegramApiBase ?? ""}`;
+  const ownerUserId = getOwnerUserId();
+  const key = `${botToken}\u0000${ownerChatId}\u0000${ownerUserId ?? ""}\u0000${webhookSecret}\u0000${telegramApiBase ?? ""}`;
   if (!webhook || webhookKey !== key) {
     webhook = createTelegramWebhook({
       botToken,
       ownerChatId,
+      ownerUserId,
       webhookSecret,
       store: getLeadStore(),
       telegramApiBase,

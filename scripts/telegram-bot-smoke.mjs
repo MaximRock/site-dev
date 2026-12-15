@@ -1148,6 +1148,122 @@ async function main() {
       undefined,
     );
 
+    // Owner group routing: ownerChatId is a supergroup, the owner is a user in it.
+    const GROUP_OWNER_CHAT_ID = -100200300;
+    const groupWebhook = createTelegramWebhook({
+      botToken: BOT_TOKEN,
+      ownerChatId: GROUP_OWNER_CHAT_ID,
+      ownerUserId: OWNER_CHAT_ID,
+      webhookSecret: WEBHOOK_SECRET,
+      store,
+      telegramApiBase: telegramBase,
+      now: () => new Date(nowMs),
+      logger,
+    });
+    async function postGroupUpdate(update) {
+      const response = await groupWebhook.handle(
+        new Request("http://127.0.0.1/api/telegram-webhook", {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify(update),
+        }),
+      );
+      assert.equal(response.status, 200);
+    }
+
+    const draftsBeforeGroup = (await getState()).drafts.length;
+    requestStart = telegram.requests.length;
+    await postGroupUpdate(
+      messageUpdate({
+        chatId: GROUP_OWNER_CHAT_ID,
+        chatType: "supergroup",
+        userId: 777001,
+        messageId: 8101,
+        replyToMessageId: routeTextAId,
+        text: "Чужой в группе",
+      }),
+    );
+    assert.equal((await getState()).drafts.length, draftsBeforeGroup);
+    assert.equal(
+      telegram.requests
+        .slice(requestStart)
+        .some((request) => request.body?.chat_id === GROUP_OWNER_CHAT_ID),
+      false,
+    );
+
+    requestStart = telegram.requests.length;
+    await postGroupUpdate(
+      messageUpdate({
+        chatId: GROUP_OWNER_CHAT_ID,
+        chatType: "supergroup",
+        userId: OWNER_CHAT_ID,
+        messageId: 8102,
+        replyToMessageId: routeTextAId,
+        text: "Групповой ответ клиенту",
+      }),
+    );
+    const groupRequests = telegram.requests.slice(requestStart);
+    assert.equal(groupRequests.length, 1);
+    assert.equal(groupRequests[0].method, "sendMessage");
+    assert.equal(groupRequests[0].body.chat_id, GROUP_OWNER_CHAT_ID);
+    const groupCardId =
+      groupRequests[0].body.reply_markup.inline_keyboard[0][0].callback_data.slice(
+        "draft:send:".length,
+      );
+    const groupDraft = (await getState()).drafts.find(
+      (item) => item.id === groupCardId,
+    );
+    assert.ok(groupDraft);
+    assert.equal(groupDraft.state, "pending");
+    assert.equal(groupDraft.ownerChatId, GROUP_OWNER_CHAT_ID);
+    assert.equal(groupDraft.cardMessageId, groupRequests[0].resultMessageId);
+
+    requestStart = telegram.requests.length;
+    await postGroupUpdate(
+      callbackUpdate({
+        callbackId: "cb-group-stranger",
+        chatId: GROUP_OWNER_CHAT_ID,
+        chatType: "supergroup",
+        fromId: 777001,
+        messageId: groupRequests[0].resultMessageId,
+        data: `draft:send:${groupCardId}`,
+      }),
+    );
+    assert.equal(
+      (await getState()).drafts.find((item) => item.id === groupCardId).state,
+      "pending",
+    );
+    assert.equal(
+      telegram.requests
+        .slice(requestStart)
+        .some((request) => request.method === "copyMessage"),
+      false,
+    );
+
+    requestStart = telegram.requests.length;
+    await postGroupUpdate(
+      callbackUpdate({
+        callbackId: "cb-group-owner",
+        chatId: GROUP_OWNER_CHAT_ID,
+        chatType: "supergroup",
+        fromId: OWNER_CHAT_ID,
+        messageId: groupRequests[0].resultMessageId,
+        data: `draft:send:${groupCardId}`,
+      }),
+    );
+    const groupConfirmRequests = telegram.requests.slice(requestStart);
+    assert.ok(
+      groupConfirmRequests.some(
+        (request) =>
+          request.method === "copyMessage" &&
+          request.body.chat_id === 1001,
+      ),
+    );
+    assert.equal(
+      (await getState()).drafts.find((item) => item.id === groupCardId).state,
+      "sent",
+    );
+
     // Client and owner commands.
     requestStart = telegram.requests.length;
     await postUpdate(
@@ -1690,6 +1806,7 @@ async function main() {
     console.log("ok: bound chat 10/min limit and orphan 10/24h limit with notices");
     console.log("ok: reply draft, confirm/cancel, failed delivery, expired draft");
     console.log("ok: off-route reply, owner album hint, non-owner callback ignored");
+    console.log("ok: owner group routing, stranger in group ignored");
     console.log("ok: /help, /forget usage/not-found, lead and orphan forget confirm");
     console.log("ok: setMyCommands scopes, production API base guard");
     console.log("ok: cleanup timer unref and removes expired records");

@@ -17,6 +17,7 @@ export interface TelegramPollerLogger extends TelegramBotLogger {
 export interface TelegramPollerOptions {
   botToken: string;
   ownerChatId: number;
+  ownerUserId?: number | null;
   store: LeadStore;
   offsetPath?: string;
   telegramApiBase?: string;
@@ -123,6 +124,7 @@ export function createTelegramPoller(
   const bot = createTelegramBot({
     botToken: options.botToken,
     ownerChatId: options.ownerChatId,
+    ownerUserId: options.ownerUserId,
     store: options.store,
     telegramApiBase: options.telegramApiBase,
     now: options.now,

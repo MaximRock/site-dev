@@ -88,6 +88,7 @@ export interface TelegramBotLogger {
 export interface TelegramBotOptions {
   botToken: string;
   ownerChatId: number;
+  ownerUserId?: number | null;
   store: LeadStore;
   telegramApiBase?: string;
   now?: () => Date;
@@ -446,6 +447,18 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
     fetchImpl: options.fetchImpl,
   });
   const inFlight = new Map<number, Promise<void>>();
+  const ownerUserId =
+    options.ownerUserId !== null &&
+    options.ownerUserId !== undefined &&
+    Number.isInteger(options.ownerUserId) &&
+    options.ownerUserId > 0
+      ? options.ownerUserId
+      : null;
+
+  function isOwnerUser(fromId: number | null): boolean {
+    if (ownerUserId !== null) return fromId === ownerUserId;
+    return fromId !== null;
+  }
 
   async function sendTo(
     chatId: number,
@@ -1173,13 +1186,8 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
   ): Promise<void> {
     const callback = parseCallback(raw);
     if (!callback) return;
-    if (callback.fromId !== options.ownerChatId || callback.fromIsBot) return;
-    if (
-      callback.messageChatType !== null &&
-      callback.messageChatType !== "private"
-    ) {
-      return;
-    }
+    if (callback.fromIsBot) return;
+    if (!isOwnerUser(callback.fromId)) return;
     if (
       callback.messageChatId !== null &&
       callback.messageChatId !== options.ownerChatId
@@ -1217,10 +1225,18 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
   ): Promise<void> {
     const msg = parseMessage(raw);
     if (!msg) return;
-    if (msg.chatType !== "private") return;
     if (msg.fromIsBot) return;
     if (msg.chatId === options.ownerChatId) {
-      if (msg.fromId !== options.ownerChatId) return;
+      if (!isOwnerUser(msg.fromId)) return;
+      await handleOwnerMessage(msg, nowDate);
+      return;
+    }
+    if (msg.chatType !== "private") return;
+    if (
+      ownerUserId !== null &&
+      msg.chatId === ownerUserId &&
+      msg.fromId === ownerUserId
+    ) {
       await handleOwnerMessage(msg, nowDate);
       return;
     }

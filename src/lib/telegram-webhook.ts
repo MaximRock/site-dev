@@ -20,6 +20,7 @@ export interface TelegramWebhookLogger {
 export interface TelegramWebhookOptions {
   botToken: string;
   ownerChatId: number;
+  ownerUserId?: number | null;
   webhookSecret: string;
   store: LeadStore;
   telegramApiBase?: string;
@@ -60,6 +61,7 @@ export function createTelegramWebhook(
   const bot = createTelegramBot({
     botToken: options.botToken,
     ownerChatId: options.ownerChatId,
+    ownerUserId: options.ownerUserId,
     store: options.store,
     telegramApiBase: options.telegramApiBase,
     now: options.now,

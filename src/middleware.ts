@@ -6,6 +6,13 @@ import { createTelegramPoller } from "./lib/telegram-poller";
 
 let started = false;
 
+function parseOwnerUserId(): number | undefined {
+  const raw = process.env.TELEGRAM_OWNER_USER_ID?.trim();
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 function startTelegramPolling(): void {
   if (started) return;
   if (process.env.NODE_ENV !== "production") return;
@@ -24,6 +31,7 @@ function startTelegramPolling(): void {
   createTelegramPoller({
     botToken,
     ownerChatId,
+    ownerUserId: parseOwnerUserId(),
     store,
     telegramApiBase: process.env.TELEGRAM_API_BASE?.trim() || undefined,
     logger: {
