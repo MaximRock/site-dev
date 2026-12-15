@@ -18,6 +18,7 @@
     "test:lead-intake-http": "node scripts/lead-intake-http-smoke.mjs",
     "test:telegram-bot": "node --experimental-strip-types scripts/telegram-bot-smoke.mjs",
     "test:telegram-webhook-http": "node scripts/telegram-webhook-http-smoke.mjs",
+    "test:telegram-poller": "node --experimental-strip-types scripts/telegram-poller-smoke.mjs",
     "test:privacy-policy": "node --experimental-strip-types scripts/privacy-policy-smoke.mjs"
   },
   "dependencies": {
