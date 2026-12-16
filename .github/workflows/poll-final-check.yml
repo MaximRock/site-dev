@@ -3,7 +3,8 @@ name: poll-final-check
 on:
   push:
     branches:
-      - poll-final-check
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
