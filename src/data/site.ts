@@ -63,6 +63,7 @@ export const NAV = [
 export const LEGAL_DOCS = [
   { label: "Политика обработки персональных данных", href: "/privacy/" },
   { label: "Политика использования cookie-файлов", href: "/cookies/" },
+  { label: "Реквизиты и информация об исполнителе", href: "/requisites/" },
 ];
 
 export const NAV_DESKTOP = [

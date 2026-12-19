@@ -30,6 +30,12 @@ export const COOKIES_META = {
     "Какие cookie-файлы использует сайт style-logic.ru, зачем нужна Яндекс Метрика и как управлять согласием.",
 };
 
+export const REQUISITES_META = {
+  title: "Реквизиты и информация об исполнителе | СТИЛЬ и Логика",
+  description:
+    "Реквизиты и сведения об исполнителе сайта style-logic.ru: Герасименко Ирина Викторовна, самозанятая, ИНН 614500193470, контакты и адрес.",
+};
+
 export const SITEMAP_PAGES = [
   { path: "/", changefreq: "monthly", priority: "1.0" },
   { path: "/uslugi/", changefreq: "monthly", priority: "0.9" },
@@ -46,6 +52,7 @@ export const SITEMAP_PAGES = [
   })),
   { path: "/privacy/", changefreq: "yearly", priority: "0.3" },
   { path: "/cookies/", changefreq: "yearly", priority: "0.3" },
+  { path: "/requisites/", changefreq: "yearly", priority: "0.3" },
 ];
 
 export function buildOrganizationSchema(site: URL) {

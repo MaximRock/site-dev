@@ -12,6 +12,7 @@ interface Props {
   description: string;
   heading: string;
   dateLabel: string;
+  dateColon?: boolean;
   dateValue: string;
   dateTime: string;
   sections: LegalSection[];
@@ -24,6 +25,7 @@ const {
   description,
   heading,
   dateLabel,
+  dateColon = true,
   dateValue,
   dateTime,
   sections,
@@ -39,7 +41,7 @@ const {
         <p class="eyebrow mb-4">Правовая информация</p>
         <h1>{heading}</h1>
         <p class="mt-5 text-muted">
-          {dateLabel}: <time datetime={dateTime}>{dateValue}</time>
+          {dateLabel}{dateColon ? ":" : ""} <time datetime={dateTime}>{dateValue}</time>
         </p>
       </header>
 

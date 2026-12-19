@@ -60,6 +60,10 @@ const expectedSchemaTypes = (path) => {
   return ["Organization", "WebSite", "BreadcrumbList"]; // legal pages
 };
 
+// Yandex Webmaster verification files live in public/ and are served as static
+// proofs, not site pages. They carry no metadata and must stay untouched.
+const isVerificationFile = (path) => /^\/yandex_[0-9a-f]+\.html$/i.test(path);
+
 const files = listHtml(root).sort();
 const pages = new Map(); // path -> { file, html, title, description, indexable }
 const titles = new Map();
@@ -68,6 +72,7 @@ const descriptions = new Map();
 for (const file of files) {
   const html = readFileSync(file, "utf8");
   const path = pagePathOf(file);
+  if (isVerificationFile(path)) continue;
   const is404 = path === "/404.html";
 
   const titleMatches = [...html.matchAll(/<title>([^<]*)<\/title>/g)];

@@ -1,0 +1,106 @@
+---
+import LegalLayout from "../layouts/legal.astro";
+import {
+  REQUISITES_META,
+  SITE_URL,
+  buildBreadcrumbSchema,
+} from "../data/seo.js";
+
+const title = REQUISITES_META.title;
+const description = REQUISITES_META.description;
+const site = Astro.site ?? new URL(SITE_URL);
+const jsonLd = buildBreadcrumbSchema(
+  [
+    { name: "Главная", path: "/" },
+    { name: "Реквизиты и информация об исполнителе", path: "/requisites/" },
+  ],
+  site,
+);
+
+const sections = [
+  { id: "ispolnitel", title: "Исполнитель" },
+  { id: "nalogovye-rekvizity", title: "Налоговые реквизиты" },
+  { id: "kontakty", title: "Контактные данные" },
+];
+
+const related = {
+  title: "Как Оператор обрабатывает и защищает персональные данные пользователей.",
+  href: "/privacy/",
+  label: "Политика обработки персональных данных",
+};
+---
+
+<LegalLayout
+  title={title}
+  description={description}
+  heading="Реквизиты и информация об исполнителе"
+  dateLabel="Информация актуальна на"
+  dateColon={false}
+  dateValue="19 декабря 2026 года"
+  dateTime="2026-12-19"
+  sections={sections}
+  related={related}
+  jsonLd={jsonLd}
+>
+  <section id="ispolnitel">
+    <h2>1. Исполнитель</h2>
+    <dl class="mt-5 border-t border-line">
+      <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+        <dt class="font-display text-sm font-semibold text-muted">Исполнитель</dt>
+        <dd class="text-body">Герасименко Ирина Викторовна</dd>
+      </div>
+      <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+        <dt class="font-display text-sm font-semibold text-muted">Правовой статус</dt>
+        <dd class="text-body">
+          физическое лицо, применяющее специальный налоговый режим «Налог на
+          профессиональный доход» (самозанятая), без регистрации ИП.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="nalogovye-rekvizity">
+    <h2>2. Налоговые реквизиты</h2>
+    <dl class="mt-5 border-t border-line">
+      <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+        <dt class="font-display text-sm font-semibold text-muted">ИНН</dt>
+        <dd class="text-body tabular-nums">614500193470</dd>
+      </div>
+      <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+        <dt class="font-display text-sm font-semibold text-muted">ОГРН/ОГРНИП</dt>
+        <dd class="text-body">
+          отсутствует, поскольку исполнитель не зарегистрирован в качестве
+          юридического лица или индивидуального предпринимателя.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section id="kontakty">
+    <h2>3. Контактные данные</h2>
+    <address>
+      <dl class="mt-5 border-t border-line">
+        <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+          <dt class="font-display text-sm font-semibold text-muted">Электронная почта</dt>
+          <dd class="text-body">
+            <a href="mailto:styleandlogic@yandex.ru" class="inline-flex min-h-11 items-center">
+              styleandlogic@yandex.ru
+            </a>
+          </dd>
+        </div>
+        <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+          <dt class="font-display text-sm font-semibold text-muted">Телефон</dt>
+          <dd class="text-body">
+            <a href="tel:+79281685270" class="inline-flex min-h-11 items-center">
+              +7 (928) 168-52-70
+            </a>
+          </dd>
+        </div>
+        <div class="grid gap-1.5 border-b border-line py-4 md:grid-cols-[minmax(8rem,11rem)_minmax(0,1fr)] md:gap-6">
+          <dt class="font-display text-sm font-semibold text-muted">Адрес</dt>
+          <dd class="text-body">346330, г. Донецк, РО, ул. Горького, д. 12Б</dd>
+        </div>
+      </dl>
+    </address>
+  </section>
+</LegalLayout>
