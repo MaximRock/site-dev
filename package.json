@@ -20,7 +20,8 @@
     "test:telegram-webhook-http": "node scripts/telegram-webhook-http-smoke.mjs",
     "test:telegram-poller": "node --experimental-strip-types scripts/telegram-poller-smoke.mjs",
     "test:privacy-policy": "node --experimental-strip-types scripts/privacy-policy-smoke.mjs",
-    "test:requisites": "node scripts/requisites-page-smoke.mjs"
+    "test:requisites": "node scripts/requisites-page-smoke.mjs",
+    "test:cookie-consent": "node --experimental-strip-types scripts/cookie-consent-smoke.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^7.0.5",

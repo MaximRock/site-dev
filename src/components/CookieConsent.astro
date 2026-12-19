@@ -10,6 +10,7 @@ const c = COOKIE_CONSENT;
       id="cookie-consent"
       hidden
       data-storage-key={c.storageKey}
+      data-consent-version={c.version}
       role="region"
       aria-label="Согласие на использование cookie"
       class="mb-3 border-b border-edge bg-surface"
@@ -87,13 +88,26 @@ const c = COOKIE_CONSENT;
     if (!root) return;
 
     const key = root.dataset.storageKey || "sl-cookie-consent";
-    let stored = false;
-    try {
-      stored = !!localStorage.getItem(key);
-    } catch {
-      stored = false;
-    }
-    if (stored) return;
+    const version = Number(root.dataset.consentVersion || 0);
+
+    const hasStoredConsent = () => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return false;
+        const prefs = JSON.parse(raw);
+        if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) return false;
+        if (prefs.version !== version) return false;
+        if (prefs.necessary !== true) return false;
+        if (typeof prefs.analytics !== "boolean") return false;
+        if (typeof prefs.webvisor !== "boolean") return false;
+        if (typeof prefs.date !== "string" || prefs.date.length === 0) return false;
+        return Number.isFinite(Date.parse(prefs.date));
+      } catch {
+        return false;
+      }
+    };
+
+    if (hasStoredConsent()) return;
 
     root.hidden = false;
 
@@ -133,56 +147,101 @@ const c = COOKIE_CONSENT;
 </style>
 
 <script>
+  import {
+    normalizeConsentPrefs,
+    readStoredConsent,
+    serializeStoredConsent,
+    type ConsentPrefs,
+  } from "../lib/cookie-consent";
+
   const root = document.getElementById("cookie-consent");
 
   if (root) {
     const key = root.dataset.storageKey || "sl-cookie-consent";
+    const version = Number(root.dataset.consentVersion || 0);
     const panel = root.querySelector<HTMLElement>("[data-cookie-panel]");
+    const customizeBtn = root.querySelector<HTMLButtonElement>('[data-cookie-action="customize"]');
     const inputs = Array.from(root.querySelectorAll<HTMLInputElement>("[data-cookie-cat]"));
     const input = (id: string) => inputs.find((el) => el.dataset.cookieCat === id);
     const analyticsInput = input("analytics");
     const webvisorInput = input("webvisor");
 
-    const normalize = (prefs: any) => {
-      const analytics = !!prefs?.analytics;
-      return { necessary: true as const, analytics, webvisor: analytics && !!prefs?.webvisor };
+    const fallbackPrefs: ConsentPrefs = {
+      necessary: true,
+      analytics: false,
+      webvisor: false,
+    };
+    const html = document.documentElement;
+    let restoreFocusTarget: HTMLElement | null = null;
+
+    const syncOffset = () => {
+      if (root.hidden) {
+        html.style.removeProperty("--consent-h");
+        return;
+      }
+      const gap = parseFloat(getComputedStyle(root).marginBottom) || 0;
+      html.style.setProperty("--consent-h", root.offsetHeight + gap + "px");
     };
 
-    const hide = () => {
-      root.hidden = true;
-      document.documentElement.style.removeProperty("--consent-h");
-      // The strip acted from the in-flow control that had focus; move focus
-      // to the start of the page content instead of dropping it on <body>.
-      document.getElementById("main")?.focus({ preventScroll: true });
-    };
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(syncOffset).observe(root);
+    } else {
+      window.addEventListener("resize", syncOffset, { passive: true });
+    }
+    syncOffset();
 
-    const read = () => {
+    const read = (): ConsentPrefs | null => {
       try {
-        const raw = localStorage.getItem(key);
-        return raw ? normalize(JSON.parse(raw)) : null;
+        return readStoredConsent(window.localStorage, key, version);
       } catch {
         return null;
       }
     };
 
-    const write = (prefs: any) => {
-      const value = normalize(prefs);
+    const hide = () => {
+      root.hidden = true;
+      syncOffset();
+      const target = restoreFocusTarget;
+      restoreFocusTarget = null;
+      if (target && target.isConnected) {
+        target.focus();
+      } else {
+        // The strip acted from the in-flow control that had focus; move focus
+        // to the start of the page content instead of dropping it on <body>.
+        document.getElementById("main")?.focus({ preventScroll: true });
+      }
+    };
+
+    const write = (prefs: ConsentPrefs) => {
+      const value = normalizeConsentPrefs(prefs);
       try {
-        localStorage.setItem(key, JSON.stringify({ ...value, date: new Date().toISOString() }));
+        localStorage.setItem(key, serializeStoredConsent(value, version));
       } catch {}
       hide();
       window.dispatchEvent(new CustomEvent("cookie-consent-changed", { detail: value }));
     };
 
-    const fillPanel = (prefs: { analytics: boolean; webvisor: boolean }) => {
+    const fillPanel = (prefs: ConsentPrefs) => {
       if (analyticsInput) analyticsInput.checked = prefs.analytics;
       if (webvisorInput) webvisorInput.checked = prefs.webvisor;
     };
 
-    const readPanel = () => ({
+    const readPanel = (): ConsentPrefs => ({
+      necessary: true,
       analytics: analyticsInput?.checked ?? false,
       webvisor: webvisorInput?.checked ?? false,
     });
+
+    const setPanelOpen = (open: boolean) => {
+      if (!panel) return;
+      panel.hidden = !open;
+      customizeBtn?.setAttribute("aria-expanded", String(open));
+      syncOffset();
+    };
+
+    const focusFirstToggle = () => {
+      panel?.querySelector<HTMLInputElement>("input:not([disabled])")?.focus({ preventScroll: true });
+    };
 
     webvisorInput?.addEventListener("change", () => {
       if (webvisorInput.checked && analyticsInput) analyticsInput.checked = true;
@@ -195,22 +254,20 @@ const c = COOKIE_CONSENT;
       btn.addEventListener("click", () => {
         switch (btn.dataset.cookieAction) {
           case "accept":
-            write({ analytics: true, webvisor: true });
+            write({ necessary: true, analytics: true, webvisor: true });
             break;
           case "reject":
-            write({ analytics: false, webvisor: false });
+            write(fallbackPrefs);
             break;
           case "customize": {
-            fillPanel(read() || { analytics: false, webvisor: false });
+            fillPanel(read() || fallbackPrefs);
             if (panel) {
-              panel.hidden = !panel.hidden;
-              btn.setAttribute("aria-expanded", String(!panel.hidden));
-              if (panel.hidden) {
-                btn.focus({ preventScroll: true });
+              const open = panel.hidden;
+              setPanelOpen(open);
+              if (open) {
+                focusFirstToggle();
               } else {
-                panel
-                  .querySelector<HTMLInputElement>("input:not([disabled])")
-                  ?.focus({ preventScroll: true });
+                btn.focus({ preventScroll: true });
               }
             }
             break;
@@ -219,6 +276,23 @@ const c = COOKIE_CONSENT;
             write(readPanel());
             break;
         }
+      });
+    });
+
+    document.querySelectorAll<HTMLElement>("[data-cookie-settings]").forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        restoreFocusTarget = trigger;
+        root.hidden = false;
+        fillPanel(read() || fallbackPrefs);
+        setPanelOpen(true);
+        syncOffset();
+
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        root.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "start",
+        });
+        focusFirstToggle();
       });
     });
   }

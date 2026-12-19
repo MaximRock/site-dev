@@ -21,7 +21,9 @@ export const SITE = {
 
 export const COOKIE_CONSENT = {
   enabled: true,
+  version: 1,
   storageKey: "sl-cookie-consent",
+  settingsLabel: "Настройки cookie",
   text: "Мы используем cookie и Яндекс.Метрику, чтобы анализировать посещаемость и улучшать сайт. Подробнее: в",
   policyLabel: "политике использования cookie-файлов",
   policyHref: "/cookies/",

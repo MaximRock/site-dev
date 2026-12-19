@@ -49,6 +49,7 @@ const {
 } = Astro.props;
 const metrikaId = SITE.metrikaId;
 const cookieKey = COOKIE_CONSENT.storageKey;
+const cookieVersion = COOKIE_CONSENT.version;
 const site = Astro.site ?? new URL(SITE_URL);
 const canonical = new URL(canonicalPath ?? Astro.url.pathname, site).href;
 const ogImageUrl = new URL(ogImage, site).href;
@@ -123,7 +124,7 @@ const structuredData = [...buildSiteSchema(site), ...pageSchemas];
 
     {/* Яндекс.Метрика грузится из клиентского скрипта только после согласия на cookie (см. ниже). */}
   </head>
-  <body data-metrika-id={metrikaId} data-cookie-key={cookieKey}>
+  <body data-metrika-id={metrikaId} data-cookie-key={cookieKey} data-consent-version={cookieVersion}>
     <a href="#main" class="skip-link">Перейти к содержанию</a>
     <CookieConsent />
     <Header />
@@ -137,25 +138,73 @@ const structuredData = [...buildSiteSchema(site), ...pageSchemas];
 </html>
 
 <script>
+  import {
+    normalizeConsentPrefs,
+    readStoredConsent,
+    type ConsentPrefs,
+  } from "../lib/cookie-consent";
+
   const metrikaId = Number(document.body.dataset.metrikaId || 0);
   const COOKIE_KEY = document.body.dataset.cookieKey || "sl-cookie-consent";
+  const CONSENT_VERSION = Number(document.body.dataset.consentVersion || 0);
+  const METRIKA_SCRIPT_SRC = "https://mc.yandex.ru/metrika/tag.js";
 
-  const readConsent = () => {
+  const readConsent = (): ConsentPrefs | null => {
     try {
-      const raw = localStorage.getItem(COOKIE_KEY);
-      if (!raw) return null;
-      const prefs = JSON.parse(raw);
-      return {
-        analytics: !!prefs.analytics,
-        webvisor: !!prefs.analytics && !!prefs.webvisor,
-      };
+      return readStoredConsent(window.localStorage, COOKIE_KEY, CONSENT_VERSION);
     } catch {
       return null;
     }
   };
 
+  const clearMetrikaCookies = () => {
+    try {
+      const names = [
+        ...new Set(
+          document.cookie
+            .split(";")
+            .map((part) => part.split("=")[0]?.trim() || "")
+            .filter((name) => name.startsWith("_ym_")),
+        ),
+      ];
+      if (names.length === 0) return;
+
+      const paths = new Set<string>(["/"]);
+      let prefix = "";
+      for (const segment of location.pathname.split("/").filter(Boolean)) {
+        prefix += `/${segment}`;
+        paths.add(prefix);
+        paths.add(`${prefix}/`);
+      }
+
+      const host = location.hostname;
+      const domains = new Set<string>();
+      if (host) {
+        domains.add(host);
+        if (/^[a-z0-9.-]+$/i.test(host) && !/^\d+(\.\d+){3}$/.test(host)) {
+          const labels = host.split(".").filter(Boolean);
+          for (let i = 0; i < labels.length - 1; i++) {
+            const domain = labels.slice(i).join(".");
+            domains.add(domain);
+            domains.add(`.${domain}`);
+          }
+        }
+      }
+
+      for (const name of names) {
+        const expired = `${name}=; max-age=0; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        for (const cookiePath of paths) {
+          document.cookie = `${expired}; path=${cookiePath}`;
+          for (const domain of domains) {
+            document.cookie = `${expired}; path=${cookiePath}; domain=${domain}`;
+          }
+        }
+      }
+    } catch {}
+  };
+
   let metrikaLoaded = false;
-  const loadMetrika = (prefs: { analytics: boolean; webvisor: boolean } | null = readConsent()) => {
+  const loadMetrika = (prefs: ConsentPrefs | null = readConsent()) => {
     if (!prefs || !prefs.analytics || metrikaId <= 0) return;
     if (!metrikaLoaded) {
       metrikaLoaded = true;
@@ -172,7 +221,7 @@ const structuredData = [...buildSiteSchema(site), ...pageSchemas];
         k.async = 1;
         k.src = r;
         a.parentNode.insertBefore(k, a);
-      })(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym", null, null);
+      })(window, document, "script", METRIKA_SCRIPT_SRC, "ym", null, null);
     }
     (window as any).ym(metrikaId, "init", {
       clickmap: true,
@@ -185,11 +234,48 @@ const structuredData = [...buildSiteSchema(site), ...pageSchemas];
     });
   };
 
+  const disableMetrika = () => {
+    const scripts = Array.from(
+      document.querySelectorAll<HTMLScriptElement>(
+        `script[src="${METRIKA_SCRIPT_SRC}"]`,
+      ),
+    );
+    const wasActive =
+      metrikaLoaded || scripts.length > 0 || typeof (window as any).ym === "function";
+    metrikaLoaded = false;
+
+    scripts.forEach((node) => node.remove());
+
+    try {
+      delete (window as any).ym;
+    } catch {}
+    if (typeof (window as any).ym !== "undefined") {
+      try {
+        (window as any).ym = undefined;
+      } catch {}
+    }
+
+    clearMetrikaCookies();
+
+    if (wasActive) window.location.reload();
+  };
+
   const initialConsent = readConsent();
-  if (initialConsent && initialConsent.analytics) loadMetrika(initialConsent);
-  window.addEventListener("cookie-consent-changed", (e) =>
-    loadMetrika((e as CustomEvent<{ analytics: boolean; webvisor: boolean }>).detail)
-  );
+  if (initialConsent && initialConsent.analytics) {
+    loadMetrika(initialConsent);
+  } else {
+    clearMetrikaCookies();
+  }
+  window.addEventListener("cookie-consent-changed", (e) => {
+    const prefs = normalizeConsentPrefs(
+      (e as CustomEvent<{ analytics?: boolean; webvisor?: boolean }>).detail,
+    );
+    if (prefs.analytics) {
+      loadMetrika(prefs);
+    } else {
+      disableMetrika();
+    }
+  });
 
   window.__track = (goal: string) => {
     try {
