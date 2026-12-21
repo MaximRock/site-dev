@@ -13,6 +13,7 @@
     "astro": "astro",
     "seo:assets": "node scripts/build-seo-assets.mjs",
     "seo:audit": "node scripts/seo-audit.mjs",
+    "test:anti-spam": "node --experimental-strip-types scripts/anti-spam-smoke.mjs",
     "test:lead-store": "node --experimental-strip-types scripts/lead-store-smoke.mjs",
     "test:lead-intake": "node --experimental-strip-types scripts/lead-intake-smoke.mjs",
     "test:lead-intake-http": "node scripts/lead-intake-http-smoke.mjs",

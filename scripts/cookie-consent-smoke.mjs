@@ -365,11 +365,11 @@ const policyChecks = [
       "Порядок обработки и защиты персональных данных пользователей сайта style-logic.ru и Telegram-бота студии в соответствии с Федеральным законом № 152-ФЗ.",
     heading: "Политика обработки персональных данных",
     dateLabel: "Редакция от",
-    dateValue: "15 декабря 2026 года",
-    dateTime: "2026-12-15",
+    dateValue: "21 декабря 2026 года",
+    dateTime: "2026-12-21",
     sections: 17,
     textSha256:
-      "fc8fc7a2e834ff5bc4a1056f5aa80c1ae1f54aa5dae5c8013e0dc433a782695c",
+      "6c5e3e240d940044b212934141e1692b4741e6691aa208309510b0187645fb27",
   },
   {
     path: "cookies/index.html",

@@ -2,6 +2,14 @@ import { randomBytes } from "node:crypto";
 import { mkdir, open, readFile, rename, unlink, chmod } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import path from "node:path";
+import {
+  isCaptchaStatus,
+  isSpamLevel,
+  isSpamReason,
+  type CaptchaStatus,
+  type SpamLevel,
+  type SpamReason,
+} from "./lead-anti-spam.ts";
 
 export const SCHEMA_VERSION = 1 as const;
 
@@ -37,6 +45,13 @@ export interface SecurityMeta {
   suspiciouslyFast: boolean;
   formStartedAt: string | null;
   recordedAt: string;
+  spamScore?: number;
+  spamLevel?: SpamLevel;
+  reasons?: SpamReason[];
+  ipHash?: string | null;
+  userAgent?: string | null;
+  referer?: string | null;
+  captchaStatus?: CaptchaStatus;
 }
 
 export interface LeadRecord {
@@ -222,11 +237,43 @@ function isTimestampOrNull(value: unknown): value is string | null {
 
 function isSecurityMeta(value: unknown): value is SecurityMeta {
   if (!isRecord(value)) return false;
-  return (
-    isBoolean(value.suspiciouslyFast) &&
-    isTimestampOrNull(value.formStartedAt) &&
-    isTimestamp(value.recordedAt)
-  );
+  if (
+    !isBoolean(value.suspiciouslyFast) ||
+    !isTimestampOrNull(value.formStartedAt) ||
+    !isTimestamp(value.recordedAt)
+  ) {
+    return false;
+  }
+  if (value.spamScore !== undefined && !isNonNegativeInteger(value.spamScore)) {
+    return false;
+  }
+  if (value.spamLevel !== undefined && !isSpamLevel(value.spamLevel)) {
+    return false;
+  }
+  if (
+    value.reasons !== undefined &&
+    (!Array.isArray(value.reasons) ||
+      value.reasons.length > 20 ||
+      !value.reasons.every(isSpamReason))
+  ) {
+    return false;
+  }
+  if (
+    value.ipHash !== undefined &&
+    !(value.ipHash === null || (isString(value.ipHash) && /^[a-f0-9]{64}$/.test(value.ipHash)))
+  ) {
+    return false;
+  }
+  if (value.userAgent !== undefined && !isStringOrNull(value.userAgent)) {
+    return false;
+  }
+  if (value.referer !== undefined && !isStringOrNull(value.referer)) {
+    return false;
+  }
+  if (value.captchaStatus !== undefined && !isCaptchaStatus(value.captchaStatus)) {
+    return false;
+  }
+  return true;
 }
 
 function isLeadRecord(value: unknown): value is LeadRecord {

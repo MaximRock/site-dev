@@ -136,6 +136,45 @@ async function testBasicAndReload(root) {
   console.log("ok: basic write/read, perms 600/700, reload, rollback on mutation error");
 }
 
+async function testExtendedSecurityMeta(root) {
+  const file = path.join(root, "extended-meta", "leads.json");
+  const store = createLeadStore({
+    path: file,
+    now: () => new Date(T0),
+    logger: quietLogger,
+  });
+  const meta = {
+    suspiciouslyFast: false,
+    formStartedAt: iso(T0 - 5000),
+    recordedAt: iso(T0),
+    spamScore: 45,
+    spamLevel: "medium",
+    reasons: ["phone_in_comment"],
+    ipHash: "a".repeat(64),
+    userAgent: "TestBrowser/1.0",
+    referer: "https://style-logic.ru/",
+    captchaStatus: "passed",
+  };
+  await store.update((state) => {
+    state.leads.push(
+      makeLead(T0, {
+        id: "lead-extended",
+        code: "SL-EXT234",
+        securityMeta: meta,
+      }),
+    );
+  });
+
+  const reloaded = createLeadStore({
+    path: file,
+    now: () => new Date(T0),
+    logger: quietLogger,
+  });
+  const loaded = await reloaded.read((state) => state.leads[0]);
+  assert.deepEqual(loaded.securityMeta, meta);
+  console.log("ok: extended securityMeta fields round-trip and old shapes remain valid");
+}
+
 async function testConcurrent(root) {
   const file = path.join(root, "concurrent", "leads.json");
   const store = createLeadStore({
@@ -539,6 +578,7 @@ async function main() {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "lead-store-smoke-"));
   try {
     await testBasicAndReload(root);
+    await testExtendedSecurityMeta(root);
     await testConcurrent(root);
     await testCorruptJson(root);
     await testInvalidShape(root);

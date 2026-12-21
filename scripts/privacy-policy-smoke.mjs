@@ -183,7 +183,7 @@ assert.ok(
 );
 assert.ok(builtText.includes("Редакция от"), "built page has no revision date");
 assert.ok(
-  builtText.includes("Редакция от: 15 декабря 2026 года"),
+  builtText.includes("Редакция от: 21 декабря 2026 года"),
   "built page revision date does not match",
 );
 assert.equal(

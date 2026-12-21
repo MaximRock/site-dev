@@ -1,7 +1,10 @@
 ---
+import { SMARTCAPTCHA_CLIENT_KEY } from "astro:env/client";
 import { CONTACTS } from "../data/site.js";
 import { LEAD_TASK_OPTIONS } from "../data/lead";
 import Icon from "./Icon.astro";
+
+const smartCaptchaSiteKey = SMARTCAPTCHA_CLIENT_KEY?.trim() ?? "";
 ---
 
 <div class="form-shell">
@@ -133,6 +136,18 @@ import Icon from "./Icon.astro";
     </div>
     <p id="f-consent-error" class="mt-1.5 hidden text-sm text-error" data-field-error="consent"></p>
 
+    {
+      smartCaptchaSiteKey ? (
+        <div
+          id="smart-captcha"
+          class="mt-5"
+          data-smartcaptcha
+          data-sitekey={smartCaptchaSiteKey}
+          hidden
+        ></div>
+      ) : null
+    }
+
     <button id="submit-btn" type="submit" class="btn btn-primary mt-6 w-full">
       Получить бесплатный разбор
     </button>
@@ -210,7 +225,154 @@ import Icon from "./Icon.astro";
   const telegramFallback = document.getElementById("form-telegram-fallback") as HTMLElement | null;
   const formStartedAtInput = form?.querySelector<HTMLInputElement>('input[name="formStartedAt"]');
   const idempotencyInput = form?.querySelector<HTMLInputElement>('input[name="idempotencyKey"]');
+  const captchaContainer = form?.querySelector<HTMLElement>("[data-smartcaptcha]") ?? null;
+  const captchaSiteKey = captchaContainer?.dataset.sitekey?.trim() ?? "";
+  const SMART_CAPTCHA_SCRIPT_URL =
+    "https://smartcaptcha.cloud.yandex.ru/captcha.js?render=onload&onload=__slSmartCaptchaOnload";
+  const CAPTCHA_LOAD_TIMEOUT_MS = 15000;
+  const CAPTCHA_SOLVE_TIMEOUT_MS = 120000;
+  const SUBMIT_LABEL = "Получить бесплатный разбор";
+  const CAPTCHA_FAILED_TEXT =
+    "Не удалось подтвердить, что вы не робот. Попробуйте ещё раз или напишите нам напрямую в Telegram.";
   let formStarted = false;
+  let captchaLoadPromise: Promise<void> | null = null;
+  let captchaWidgetId: number | null = null;
+  let captchaToken = "";
+  let captchaTokenWaiters: Array<(token: string) => void> = [];
+
+  function resolveCaptchaToken(token: string) {
+    captchaToken = token;
+    const waiters = captchaTokenWaiters;
+    captchaTokenWaiters = [];
+    waiters.forEach((resolve) => resolve(token));
+  }
+
+  function ensureSmartCaptchaLoaded(): Promise<void> {
+    if (!captchaContainer || !captchaSiteKey) return Promise.resolve();
+    if (captchaLoadPromise) return captchaLoadPromise;
+
+    captchaLoadPromise = new Promise<void>((resolve, reject) => {
+      let settled = false;
+      let loadTimer = 0;
+
+      const fail = (error: unknown) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(loadTimer);
+        captchaLoadPromise = null;
+        reject(error instanceof Error ? error : new Error("smartcaptcha failed"));
+      };
+
+      const mountWidget = () => {
+        try {
+          const api = (window as any).smartCaptcha;
+          if (!api || typeof api.render !== "function") {
+            fail(new Error("smartcaptcha api is unavailable"));
+            return;
+          }
+          if (captchaWidgetId === null) {
+            captchaContainer.hidden = false;
+            captchaWidgetId = api.render(captchaContainer, {
+              sitekey: captchaSiteKey,
+              invisible: true,
+              hl: "ru",
+              callback: (token: string) => resolveCaptchaToken(token),
+            });
+            if (typeof api.subscribe === "function") {
+              api.subscribe(captchaWidgetId, "token-expired", () => {
+                captchaToken = "";
+              });
+              api.subscribe(captchaWidgetId, "network-error", () => {
+                captchaToken = "";
+              });
+            }
+          }
+          if (!settled) {
+            settled = true;
+            window.clearTimeout(loadTimer);
+            resolve();
+          }
+        } catch (error) {
+          fail(error);
+        }
+      };
+
+      (window as any).__slSmartCaptchaOnload = () => {
+        window.clearTimeout(loadTimer);
+        mountWidget();
+      };
+
+      const script = document.createElement("script");
+      script.src = SMART_CAPTCHA_SCRIPT_URL;
+      script.async = true;
+      script.defer = true;
+      script.dataset.smartcaptchaScript = "";
+      script.addEventListener("error", () => {
+        script.remove();
+        fail(new Error("smartcaptcha script error"));
+      });
+      loadTimer = window.setTimeout(() => {
+        script.remove();
+        fail(new Error("smartcaptcha load timeout"));
+      }, CAPTCHA_LOAD_TIMEOUT_MS);
+      document.head.appendChild(script);
+    });
+
+    return captchaLoadPromise;
+  }
+
+  function requestCaptchaToken(): Promise<string> {
+    if (!captchaContainer || !captchaSiteKey) return Promise.resolve("");
+    return ensureSmartCaptchaLoaded().then(() => {
+      const api = (window as any).smartCaptcha;
+      if (!api || captchaWidgetId === null || typeof api.execute !== "function") {
+        throw new Error("smartcaptcha is not ready");
+      }
+      if (captchaToken) return captchaToken;
+      return new Promise<string>((resolve, reject) => {
+        let settled = false;
+        const timer = window.setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          captchaTokenWaiters = captchaTokenWaiters.filter((waiter) => waiter !== onToken);
+          reject(new Error("smartcaptcha solve timeout"));
+        }, CAPTCHA_SOLVE_TIMEOUT_MS);
+        const onToken = (token: string) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          resolve(token);
+        };
+        captchaTokenWaiters.push(onToken);
+        try {
+          api.execute(captchaWidgetId);
+        } catch (error) {
+          window.clearTimeout(timer);
+          captchaTokenWaiters = captchaTokenWaiters.filter((waiter) => waiter !== onToken);
+          reject(error instanceof Error ? error : new Error("smartcaptcha execute failed"));
+        }
+      });
+    });
+  }
+
+  function resetSmartCaptcha() {
+    captchaToken = "";
+    const api = (window as any).smartCaptcha;
+    if (api && captchaWidgetId !== null && typeof api.reset === "function") {
+      try {
+        api.reset(captchaWidgetId);
+      } catch {
+        // Виджет мог быть ещё не готов; следующий execute создаст новый токен.
+      }
+    }
+  }
+
+  function warmSmartCaptcha() {
+    if (!captchaContainer || !captchaSiteKey) return;
+    void ensureSmartCaptchaLoaded().catch((error) => {
+      console.error("[lead-form] smartcaptcha load failed", error);
+    });
+  }
 
   function createIdempotencyKey(): string {
     if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -333,62 +495,81 @@ import Icon from "./Icon.astro";
       }
 
       submitBtn!.disabled = true;
-      submitBtn!.textContent = "Отправляем...";
       setStatus("", "success");
 
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
+      void (async () => {
+        let fetchTimeout = 0;
+        try {
+          let token = "";
+          if (captchaSiteKey) {
+            submitBtn!.textContent = "Проверяем...";
+            token = await requestCaptchaToken();
+          }
 
-      fetch("/api/send-lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          contact,
-          task,
-          comment,
-          consent,
-          website,
-          formStartedAt,
-          idempotencyKey,
-        }),
-        signal: controller.signal,
-      })
-        .then((res) => res.json())
-        .then((result: { ok?: boolean; message?: string; telegramStartUrl?: string | null }) => {
+          submitBtn!.textContent = "Отправляем...";
+          const controller = new AbortController();
+          fetchTimeout = window.setTimeout(() => controller.abort(), 10000);
+          const res = await fetch("/api/send-lead", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name,
+              contact,
+              task,
+              comment,
+              consent,
+              website,
+              formStartedAt,
+              idempotencyKey,
+              captchaToken: token,
+            }),
+            signal: controller.signal,
+          });
+          const result = (await res.json()) as {
+            ok?: boolean;
+            message?: string;
+            code?: string;
+            telegramStartUrl?: string | null;
+          };
           if (result.ok) {
             showSuccess(result.telegramStartUrl);
+            resetSmartCaptcha();
             if (idempotencyInput) idempotencyInput.value = createIdempotencyKey();
+          } else if (result.code === "captcha_failed") {
+            resetSmartCaptcha();
+            setStatus(CAPTCHA_FAILED_TEXT, "error", true);
           } else {
             throw new Error(result.message || "telegram rejected");
           }
-        })
-        .catch((err) => {
+        } catch (err) {
           console.error("[lead-form]", err);
+          resetSmartCaptcha();
           setStatus(
             "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам напрямую в Telegram.",
             "error",
             true
           );
-        })
-        .finally(() => {
-          clearTimeout(timeout);
+        } finally {
+          window.clearTimeout(fetchTimeout);
           submitBtn!.disabled = false;
-          submitBtn!.textContent = "Получить бесплатный разбор";
-        });
+          submitBtn!.textContent = SUBMIT_LABEL;
+        }
+      })();
     } catch (err) {
       console.error("[lead-form]", err);
+      resetSmartCaptcha();
       setStatus(
         "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам напрямую в Telegram.",
         "error",
         true
       );
       submitBtn!.disabled = false;
-      submitBtn!.textContent = "Получить бесплатный разбор";
+      submitBtn!.textContent = SUBMIT_LABEL;
     }
   });
 
   form?.addEventListener("focusin", (event) => {
+    warmSmartCaptcha();
     if (formStarted) return;
     const target = event.target;
     if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;

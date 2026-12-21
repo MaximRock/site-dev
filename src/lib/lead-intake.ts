@@ -1,7 +1,17 @@
 import { randomInt, randomUUID } from "node:crypto";
+import { isIP } from "node:net";
 import { leadTaskLabel } from "../data/lead.ts";
 import { RETENTION_MS } from "./lead-store.ts";
 import type { LeadRecord, LeadStore, OwnerDeliveryStatus } from "./lead-store.ts";
+import {
+  assessSpam,
+  hashSpamValue,
+  normalizeCommentPattern,
+  normalizeContact,
+  type CaptchaStatus,
+  type SpamAssessment,
+} from "./lead-anti-spam.ts";
+import type { SmartCaptchaVerification } from "./smartcaptcha.ts";
 import {
   buildTelegramStartUrl,
   createStartToken,
@@ -11,16 +21,33 @@ import {
 export const LEAD_HONEYPOT_FIELD = "website";
 export const LEAD_FORM_STARTED_FIELD = "formStartedAt";
 export const LEAD_IDEMPOTENCY_FIELD = "idempotencyKey";
+export const LEAD_CAPTCHA_FIELD = "captchaToken";
 
 const LEAD_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LEAD_CODE_LENGTH = 6;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 const FAST_SUBMIT_THRESHOLD_MS = 2000;
+const DUPLICATE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_NAME_LENGTH = 100;
+const MAX_CONTACT_LENGTH = 120;
+const MAX_COMMENT_LENGTH = 2000;
+const MAX_TASK_LENGTH = 64;
+const MAX_USER_AGENT_LENGTH = 300;
+const MAX_REFERER_LENGTH = 500;
 const TELEGRAM_API_DEFAULT_BASE = "https://api.telegram.org";
 const TELEGRAM_REQUEST_TIMEOUT_MS = 8000;
+const CAPTCHA_FAILED_MESSAGE =
+  "Не удалось подтвердить, что вы не робот. Попробуйте ещё раз или обновите страницу.";
 
 export interface LeadIntakeLogger {
   error(message: string): void;
+  warn?(message: string): void;
+}
+
+export interface LeadRequestContext {
+  ip?: string | null;
+  userAgent?: string | null;
+  referer?: string | null;
 }
 
 export interface LeadIntakeOptions {
@@ -31,11 +58,16 @@ export interface LeadIntakeOptions {
   now?: () => Date;
   logger?: LeadIntakeLogger;
   fetchImpl?: typeof fetch;
+  verifyCaptcha?: (input: {
+    token: string | null;
+    ip: string | null;
+  }) => Promise<SmartCaptchaVerification>;
 }
 
 export interface LeadIntakeResponseBody {
   ok: boolean;
   message?: string;
+  code?: string;
   telegramStartUrl?: string | null;
 }
 
@@ -45,7 +77,7 @@ export interface LeadIntakeResult {
 }
 
 export interface LeadIntake {
-  handle(payload: unknown): Promise<LeadIntakeResult>;
+  handle(payload: unknown, context?: LeadRequestContext): Promise<LeadIntakeResult>;
 }
 
 interface IntakeInput {
@@ -53,12 +85,19 @@ interface IntakeInput {
   contact: string;
   task: string;
   taskLabel: string;
+  taskKnown: boolean;
   comment: string;
   consent: boolean;
   clientKey: string | null;
   formStartedAt: string | null;
+  formStartedAtProvided: boolean;
   suspiciouslyFast: boolean;
   requestNow: Date;
+  requestIp: string | null;
+  ipHash: string | null;
+  userAgent: string | null;
+  referer: string | null;
+  captchaToken: string | null;
 }
 
 interface OwnerMessageData {
@@ -69,6 +108,7 @@ interface OwnerMessageData {
   consent: boolean;
   code: string;
   suspiciouslyFast: boolean;
+  possibleSpam: boolean;
 }
 
 interface TelegramResult {
@@ -78,6 +118,7 @@ interface TelegramResult {
 
 const defaultLogger: LeadIntakeLogger = {
   error: (message) => console.error(message),
+  warn: (message) => console.warn(message),
 };
 
 const unavailableBody: LeadIntakeResponseBody = {
@@ -109,6 +150,23 @@ function plusMs(date: Date, ms: number): string {
   return new Date(date.getTime() + ms).toISOString();
 }
 
+function cleanRequestText(value: unknown, maxLength: number): string | null {
+  if (typeof value !== "string") return null;
+  const cleaned = value
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return null;
+  return cleaned.slice(0, maxLength);
+}
+
+function parseClientIp(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || !isIP(trimmed)) return null;
+  return trimmed;
+}
+
 function generateLeadCode(existingCodes: Set<string>): string {
   for (let attempt = 0; attempt < 50; attempt += 1) {
     let suffix = "";
@@ -133,6 +191,9 @@ function buildOwnerText(data: OwnerMessageData): string {
     `Согласие: ${data.consent ? "да" : "нет"}`,
     `Код заявки: ${data.code}`,
   ];
+  if (data.possibleSpam) {
+    lines.push("Возможный спам: да");
+  }
   if (data.suspiciouslyFast) {
     lines.push("Подозрительно быстрая отправка: да");
   }
@@ -224,6 +285,7 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
       consent: lead.consent,
       code: lead.code,
       suspiciouslyFast: lead.securityMeta?.suspiciouslyFast === true,
+      possibleSpam: lead.securityMeta?.spamLevel === "medium",
     };
   }
 
@@ -278,7 +340,12 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     };
   }
 
-  async function createNew(input: IntakeInput, idempotencyKey: string): Promise<LeadIntakeResult> {
+  async function createNew(
+    input: IntakeInput,
+    idempotencyKey: string,
+    assessment: SpamAssessment,
+    captchaStatus: CaptchaStatus,
+  ): Promise<LeadIntakeResult> {
     const leadId = randomUUID();
     const token = createStartToken(options.botToken, leadId);
     const tokenHash = hashStartToken(token);
@@ -307,13 +374,18 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
         tokenUsedAt: null,
         telegramChatId: null,
         boundAt: null,
-        securityMeta: input.suspiciouslyFast
-          ? {
-              suspiciouslyFast: true,
-              formStartedAt: input.formStartedAt,
-              recordedAt: createdAt,
-            }
-          : null,
+        securityMeta: {
+          suspiciouslyFast: input.suspiciouslyFast,
+          formStartedAt: input.formStartedAt,
+          recordedAt: createdAt,
+          spamScore: assessment.score,
+          spamLevel: assessment.level,
+          reasons: assessment.reasons,
+          ipHash: input.ipHash,
+          userAgent: input.userAgent,
+          referer: input.referer,
+          captchaStatus,
+        },
       };
       state.leads.push(lead);
       state.idempotency = state.idempotency.filter((entry) => entry.key !== idempotencyKey);
@@ -333,6 +405,7 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
       consent: input.consent,
       code,
       suspiciouslyFast: input.suspiciouslyFast,
+      possibleSpam: assessment.level === "medium",
     });
 
     if (!sendResult.ok) {
@@ -351,28 +424,101 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     };
   }
 
-  async function runIntake(input: IntakeInput, clientKey: string | null): Promise<LeadIntakeResult> {
+  async function runIntake(
+    input: IntakeInput,
+    clientKey: string | null,
+  ): Promise<LeadIntakeResult> {
     const idempotencyKey = clientKey ?? `internal_${randomUUID()}`;
 
-    const existing = await options.store.read((state) => {
-      const entry = state.idempotency.find((item) => item.key === idempotencyKey);
-      if (!entry) return null;
-      const lead = state.leads.find((item) => item.id === entry.leadId) ?? null;
-      return { entry, lead };
+    const snapshot = await options.store.read((state) => {
+      if (clientKey) {
+        const entry = state.idempotency.find((item) => item.key === clientKey);
+        if (entry) {
+          const lead = state.leads.find((item) => item.id === entry.leadId) ?? null;
+          if (lead && Date.parse(entry.expiresAt) > input.requestNow.getTime()) {
+            return {
+              existingLead: lead,
+              existingContacts: [] as string[],
+              existingCommentPatterns: [] as string[],
+            };
+          }
+        }
+      }
+
+      const existingContacts: string[] = [];
+      const existingCommentPatterns: string[] = [];
+      const nowMs = input.requestNow.getTime();
+      for (const lead of state.leads) {
+        const ageMs = nowMs - Date.parse(lead.createdAt);
+        if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > DUPLICATE_WINDOW_MS) {
+          continue;
+        }
+        existingContacts.push(normalizeContact(lead.contact));
+        const pattern = normalizeCommentPattern(lead.comment);
+        if (pattern) existingCommentPatterns.push(pattern);
+      }
+      return { existingLead: null, existingContacts, existingCommentPatterns };
     });
 
-    if (
-      existing &&
-      existing.lead &&
-      Date.parse(existing.entry.expiresAt) > input.requestNow.getTime()
-    ) {
-      return resumeExisting(existing.lead, input);
+    if (snapshot.existingLead) {
+      return resumeExisting(snapshot.existingLead, input);
     }
 
-    return createNew(input, idempotencyKey);
+    const baseInput = {
+      name: input.name,
+      contact: input.contact,
+      comment: input.comment,
+      taskKnown: input.taskKnown,
+      formStartedAtProvided: input.formStartedAtProvided,
+      suspiciouslyFast: input.suspiciouslyFast,
+      existingContacts: snapshot.existingContacts,
+      existingCommentPatterns: snapshot.existingCommentPatterns,
+    };
+    const baseAssessment = assessSpam({
+      ...baseInput,
+      captchaUnavailable: false,
+    });
+
+    if (baseAssessment.level === "high") {
+      logger.warn?.(
+        `[lead-intake] spam rejected score=${baseAssessment.score} reasons=${baseAssessment.reasons.join(",")}`,
+      );
+      return { status: 200, body: { ok: true } };
+    }
+
+    let captchaStatus: CaptchaStatus = "unavailable";
+    if (options.verifyCaptcha) {
+      const verification = await options.verifyCaptcha({
+        token: input.captchaToken,
+        ip: input.requestIp,
+      });
+      if (verification.status === "failed") {
+        return {
+          status: 400,
+          body: {
+            ok: false,
+            code: "captcha_failed",
+            message: CAPTCHA_FAILED_MESSAGE,
+          },
+        };
+      }
+      if (verification.status === "passed") {
+        captchaStatus = "passed";
+      }
+    }
+
+    const assessment =
+      captchaStatus === "unavailable"
+        ? assessSpam({ ...baseInput, captchaUnavailable: true })
+        : baseAssessment;
+
+    return createNew(input, idempotencyKey, assessment, captchaStatus);
   }
 
-  async function runSafely(input: IntakeInput, clientKey: string | null): Promise<LeadIntakeResult> {
+  async function runSafely(
+    input: IntakeInput,
+    clientKey: string | null,
+  ): Promise<LeadIntakeResult> {
     try {
       return await runIntake(input, clientKey);
     } catch (error) {
@@ -381,7 +527,10 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     }
   }
 
-  async function handle(payload: unknown): Promise<LeadIntakeResult> {
+  async function handle(
+    payload: unknown,
+    context: LeadRequestContext = {},
+  ): Promise<LeadIntakeResult> {
     if (!isRecord(payload)) {
       return {
         status: 400,
@@ -399,8 +548,21 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     const contact = asText(payload.contact).trim();
     const task = asText(payload.task).trim();
     const comment = asText(payload.comment).trim();
-    const taskLabel = leadTaskLabel(task) ?? "не указана";
+    const taskLabel = leadTaskLabel(task);
+    const resolvedTaskLabel = taskLabel ?? "не указана";
     const consent = payload.consent === true;
+
+    if (
+      name.length > MAX_NAME_LENGTH ||
+      contact.length > MAX_CONTACT_LENGTH ||
+      comment.length > MAX_COMMENT_LENGTH ||
+      task.length > MAX_TASK_LENGTH
+    ) {
+      return {
+        status: 400,
+        body: { ok: false, message: "Слишком длинное значение поля" },
+      };
+    }
 
     const rawKey = payload[LEAD_IDEMPOTENCY_FIELD];
     let clientKey: string | null = null;
@@ -422,17 +584,31 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     }
 
     const formMeta = parseFormStartedAt(payload[LEAD_FORM_STARTED_FIELD], requestNow);
+    const requestIp = parseClientIp(context.ip);
+    const rawCaptchaToken = payload[LEAD_CAPTCHA_FIELD];
+    const captchaToken =
+      typeof rawCaptchaToken === "string" && rawCaptchaToken.trim() !== ""
+        ? rawCaptchaToken.trim()
+        : null;
+
     const input: IntakeInput = {
       name,
       contact,
       task,
-      taskLabel,
+      taskLabel: resolvedTaskLabel,
+      taskKnown: taskLabel !== null,
       comment,
       consent,
       clientKey,
       formStartedAt: formMeta.formStartedAt,
+      formStartedAtProvided: formMeta.formStartedAt !== null,
       suspiciouslyFast: formMeta.suspiciouslyFast,
       requestNow,
+      requestIp,
+      ipHash: requestIp ? hashSpamValue(options.botToken, "ip", requestIp) : null,
+      userAgent: cleanRequestText(context.userAgent, MAX_USER_AGENT_LENGTH),
+      referer: cleanRequestText(context.referer, MAX_REFERER_LENGTH),
+      captchaToken,
     };
 
     if (clientKey) {
