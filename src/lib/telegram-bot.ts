@@ -1,4 +1,9 @@
 import { randomUUID } from "node:crypto";
+import {
+  hashSpamValue,
+  normalizeCommentPattern,
+  normalizeContact,
+} from "./lead-anti-spam.ts";
 import { RETENTION_MS } from "./lead-store.ts";
 import type {
   DraftRecord,
@@ -46,7 +51,7 @@ const UNSUPPORTED_CLIENT_TEXT =
 const OWNER_START_TEXT =
   "Бот активен. Отвечайте на пересланные сообщения клиентов — перед отправкой появится черновик с подтверждением. Список команд: /help.";
 const OWNER_HELP_TEXT =
-  "Команды:\n/help — эта справка\n/forget КОД — удалить заявку после подтверждения\n/forget в ответе на сообщение клиента — удалить заявку или диалог без заявки\n\nЧтобы ответить клиенту, ответьте на пересланное сообщение текстом или одним медиа. Бот покажет черновик с кнопками «Отправить» и «Отменить».";
+  "Команды:\n/help — эта справка\n/forget КОД — удалить заявку после подтверждения\n/forget в ответе на сообщение клиента — удалить заявку или диалог без заявки\n\nЧтобы ответить клиенту, ответьте на пересланное сообщение текстом или одним медиа. Бот покажет черновик с кнопками «Отправить» и «Отменить».\n\nКнопка «Заблокировать» под заявкой добавляет контакт и шаблон комментария в блок-лист на 30 дней.";
 const OWNER_REPLY_HINT =
   "Ответьте на пересланное сообщение клиента текстом или одним медиа — бот покажет черновик с подтверждением. Список команд: /help.";
 const OWNER_ALBUM_HINT =
@@ -128,6 +133,7 @@ interface ParsedCallback {
   messageId: number | null;
   messageChatId: number | null;
   messageChatType: string | null;
+  messageText: string | null;
 }
 
 interface LeadSnapshot {
@@ -304,6 +310,8 @@ function parseCallback(raw: unknown): ParsedCallback | null {
   const messageChatId = chat && isInteger(chat.id) ? chat.id : null;
   const messageChatType =
     chat && typeof chat.type === "string" ? chat.type : null;
+  const messageText =
+    message && typeof message.text === "string" ? message.text : null;
 
   return {
     id,
@@ -313,6 +321,7 @@ function parseCallback(raw: unknown): ParsedCallback | null {
     messageId,
     messageChatId,
     messageChatType,
+    messageText,
   };
 }
 
@@ -1123,6 +1132,9 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
         state.idempotency = state.idempotency.filter(
           (item) => item.leadId !== targetId,
         );
+        state.spamBlocks = state.spamBlocks.filter(
+          (item) => item.sourceLeadId !== targetId,
+        );
         if (
           clientChatId !== null &&
           !state.leads.some((item) => item.telegramChatId === clientChatId) &&
@@ -1180,6 +1192,87 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
     );
   }
 
+  async function handleBlockCallback(
+    callback: ParsedCallback,
+    leadId: string,
+    nowDate: Date,
+  ): Promise<void> {
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(leadId)) {
+      await answerCallback(callback.id, "Неизвестное действие");
+      return;
+    }
+    const nowMs = nowDate.getTime();
+    const nowIso = nowDate.toISOString();
+    const expiresAt = new Date(nowMs + RETENTION_MS.spamBlock).toISOString();
+    const result = await options.store.update((state) => {
+      const lead = state.leads.find((item) => item.id === leadId);
+      if (!lead) return { kind: "missing" as const };
+      const entries: Array<{ kind: "contact" | "comment"; valueHash: string }> = [
+        {
+          kind: "contact",
+          valueHash: hashSpamValue(
+            options.botToken,
+            "contact",
+            normalizeContact(lead.contact),
+          ),
+        },
+      ];
+      const pattern = normalizeCommentPattern(lead.comment);
+      if (pattern) {
+        entries.push({
+          kind: "comment",
+          valueHash: hashSpamValue(options.botToken, "comment", pattern),
+        });
+      }
+      const alreadyBlocked = entries.every((entry) =>
+        state.spamBlocks.some(
+          (block) =>
+            block.kind === entry.kind &&
+            block.valueHash === entry.valueHash &&
+            block.sourceLeadId === lead.id &&
+            Date.parse(block.expiresAt) > nowMs,
+        ),
+      );
+      if (!alreadyBlocked) {
+        state.spamBlocks = state.spamBlocks.filter(
+          (block) =>
+            !entries.some(
+              (entry) =>
+                entry.kind === block.kind && entry.valueHash === block.valueHash,
+            ),
+        );
+        for (const entry of entries) {
+          state.spamBlocks.push({
+            id: randomUUID(),
+            kind: entry.kind,
+            valueHash: entry.valueHash,
+            source: "owner",
+            sourceLeadId: lead.id,
+            createdAt: nowIso,
+            expiresAt,
+          });
+        }
+      }
+      return { kind: "blocked" as const, code: lead.code, alreadyBlocked };
+    });
+
+    if (result.kind === "missing") {
+      await answerCallback(callback.id, "Заявка не найдена");
+      return;
+    }
+
+    const baseText =
+      callback.messageText ?? `Заявка ${result.code}`;
+    const nextText = baseText.includes("Заблокировано.")
+      ? baseText
+      : `${baseText}\n\nЗаблокировано.`;
+    await editCard(options.ownerChatId, callback.messageId, nextText);
+    await answerCallback(
+      callback.id,
+      result.alreadyBlocked ? "Уже заблокировано" : "Отправитель заблокирован",
+    );
+  }
+
   async function handleCallback(
     raw: unknown,
     nowDate: Date,
@@ -1214,6 +1307,10 @@ export function createTelegramBot(options: TelegramBotOptions): TelegramBot {
     }
     if (data.startsWith("forget:")) {
       await handleForgetCallback(callback, data);
+      return;
+    }
+    if (data.startsWith("block:")) {
+      await handleBlockCallback(callback, data.slice("block:".length), nowDate);
       return;
     }
     await answerCallback(callback.id, "Неизвестное действие");

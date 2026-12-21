@@ -1,12 +1,7 @@
-import {
-  SMARTCAPTCHA_SERVER_KEY,
-  TELEGRAM_BOT_TOKEN,
-  TELEGRAM_CHAT_ID,
-} from "astro:env/server";
+import { TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID } from "astro:env/server";
 import { getLeadStore } from "../../lib/lead-store";
 import { createLeadIntake } from "../../lib/lead-intake";
 import type { LeadIntake, LeadIntakeResult } from "../../lib/lead-intake";
-import { createSmartCaptchaVerifier } from "../../lib/smartcaptcha";
 import { ensureCleanupTimer } from "../../lib/telegram-bot";
 
 export const prerender = false;
@@ -15,8 +10,6 @@ interface IntakeConfig {
   botToken: string;
   ownerChatId: number;
   telegramApiBase: string | undefined;
-  smartCaptchaServerKey: string | undefined;
-  smartCaptchaApiBase: string | undefined;
 }
 
 let intake: LeadIntake | null = null;
@@ -28,31 +21,14 @@ function getTelegramApiBase(): string | undefined {
   return configured || undefined;
 }
 
-function getSmartCaptchaApiBase(): string | undefined {
-  if (process.env.NODE_ENV === "production") return undefined;
-  const configured = process.env.SMARTCAPTCHA_API_BASE?.trim();
-  return configured || undefined;
-}
-
 function getIntake(config: IntakeConfig): LeadIntake {
-  const key = [
-    config.botToken,
-    config.ownerChatId,
-    config.telegramApiBase ?? "",
-    config.smartCaptchaServerKey ?? "",
-    config.smartCaptchaApiBase ?? "",
-  ].join("\u0000");
+  const key = `${config.botToken}\u0000${config.ownerChatId}\u0000${config.telegramApiBase ?? ""}`;
   if (!intake || intakeConfigKey !== key) {
-    const smartCaptcha = createSmartCaptchaVerifier({
-      serverKey: config.smartCaptchaServerKey,
-      apiBase: config.smartCaptchaApiBase,
-    });
     intake = createLeadIntake({
       botToken: config.botToken,
       ownerChatId: config.ownerChatId,
       store: getLeadStore(),
       telegramApiBase: config.telegramApiBase,
-      verifyCaptcha: (input) => smartCaptcha.verify(input),
     });
     intakeConfigKey = key;
   }
@@ -100,8 +76,6 @@ export async function POST({ request }: { request: Request }): Promise<Response>
     botToken,
     ownerChatId: chatIdNumber,
     telegramApiBase: getTelegramApiBase(),
-    smartCaptchaServerKey: SMARTCAPTCHA_SERVER_KEY,
-    smartCaptchaApiBase: getSmartCaptchaApiBase(),
   }).handle(payload, {
     ip: request.headers.get("x-real-ip"),
     userAgent: request.headers.get("user-agent"),

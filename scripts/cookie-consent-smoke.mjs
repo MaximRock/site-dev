@@ -369,7 +369,7 @@ const policyChecks = [
     dateTime: "2026-12-21",
     sections: 17,
     textSha256:
-      "6c5e3e240d940044b212934141e1692b4741e6691aa208309510b0187645fb27",
+      "4990a4b6eb753a295a9f50de6857644f39637989a65fc94dad748ad19b47d2bf",
   },
   {
     path: "cookies/index.html",

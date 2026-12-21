@@ -3,15 +3,14 @@ import { mkdir, open, readFile, rename, unlink, chmod } from "node:fs/promises";
 import type { FileHandle } from "node:fs/promises";
 import path from "node:path";
 import {
-  isCaptchaStatus,
   isSpamLevel,
   isSpamReason,
-  type CaptchaStatus,
   type SpamLevel,
   type SpamReason,
 } from "./lead-anti-spam.ts";
 
-export const SCHEMA_VERSION = 1 as const;
+export const SCHEMA_VERSION = 2 as const;
+const PREVIOUS_SCHEMA_VERSION = 1;
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -29,6 +28,7 @@ export const RETENTION_MS = {
   processedUpdate: 48 * HOUR_MS,
   orphan: 30 * DAY_MS,
   rateLimit: 48 * HOUR_MS,
+  spamBlock: 30 * DAY_MS,
 } as const;
 
 export type OwnerDeliveryStatus = "pending" | "sent" | "failed";
@@ -51,7 +51,6 @@ export interface SecurityMeta {
   ipHash?: string | null;
   userAgent?: string | null;
   referer?: string | null;
-  captchaStatus?: CaptchaStatus;
 }
 
 export interface LeadRecord {
@@ -127,6 +126,18 @@ export interface RateLimitRecord {
   expiresAt: string;
 }
 
+export type SpamBlockKind = "contact" | "comment";
+
+export interface SpamBlockRecord {
+  id: string;
+  kind: SpamBlockKind;
+  valueHash: string;
+  source: "owner";
+  sourceLeadId: string | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface StoreData {
   schemaVersion: typeof SCHEMA_VERSION;
   updatedAt: string | null;
@@ -137,6 +148,7 @@ export interface StoreData {
   processedUpdates: ProcessedUpdateRecord[];
   orphans: OrphanRecord[];
   rateLimits: RateLimitRecord[];
+  spamBlocks: SpamBlockRecord[];
 }
 
 export interface CleanupSummary {
@@ -148,6 +160,7 @@ export interface CleanupSummary {
   processedUpdatesRemoved: number;
   orphansRemoved: number;
   rateLimitsRemoved: number;
+  spamBlocksRemoved: number;
   tokensExpired: number;
   securityMetaCleared: number;
 }
@@ -197,6 +210,11 @@ const DRAFT_STATES: ReadonlySet<string> = new Set<DraftState>([
   "sent",
   "failed",
   "cancelled",
+]);
+
+const SPAM_BLOCK_KINDS: ReadonlySet<string> = new Set<SpamBlockKind>([
+  "contact",
+  "comment",
 ]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -268,9 +286,6 @@ function isSecurityMeta(value: unknown): value is SecurityMeta {
     return false;
   }
   if (value.referer !== undefined && !isStringOrNull(value.referer)) {
-    return false;
-  }
-  if (value.captchaStatus !== undefined && !isCaptchaStatus(value.captchaStatus)) {
     return false;
   }
   return true;
@@ -373,8 +388,24 @@ function isRateLimitRecord(value: unknown): value is RateLimitRecord {
   );
 }
 
-function validateStoreData(raw: Record<string, unknown>): StoreData | null {
-  if (raw.schemaVersion !== SCHEMA_VERSION) return null;
+function isSpamBlockRecord(value: unknown): value is SpamBlockRecord {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    typeof value.kind === "string" &&
+    SPAM_BLOCK_KINDS.has(value.kind) &&
+    isString(value.valueHash) &&
+    /^[a-f0-9]{64}$/.test(value.valueHash) &&
+    value.source === "owner" &&
+    isStringOrNull(value.sourceLeadId) &&
+    isTimestamp(value.createdAt) &&
+    isTimestamp(value.expiresAt)
+  );
+}
+
+type StoreDataBase = Omit<StoreData, "schemaVersion" | "spamBlocks">;
+
+function validateBaseStoreData(raw: Record<string, unknown>): StoreDataBase | null {
   if (raw.updatedAt !== null && !isTimestamp(raw.updatedAt)) return null;
   if (
     !Array.isArray(raw.leads) ||
@@ -396,7 +427,6 @@ function validateStoreData(raw: Record<string, unknown>): StoreData | null {
   }
 
   return {
-    schemaVersion: SCHEMA_VERSION,
     updatedAt: raw.updatedAt as string | null,
     leads: raw.leads as LeadRecord[],
     routes: raw.routes as RouteRecord[],
@@ -406,6 +436,28 @@ function validateStoreData(raw: Record<string, unknown>): StoreData | null {
     orphans: raw.orphans as OrphanRecord[],
     rateLimits: raw.rateLimits as RateLimitRecord[],
   };
+}
+
+function validateStoreData(raw: Record<string, unknown>): StoreData | null {
+  if (raw.schemaVersion !== SCHEMA_VERSION) return null;
+  const base = validateBaseStoreData(raw);
+  if (!base) return null;
+  if (
+    !Array.isArray(raw.spamBlocks) ||
+    !raw.spamBlocks.every(isSpamBlockRecord)
+  ) {
+    return null;
+  }
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    ...base,
+    spamBlocks: raw.spamBlocks as SpamBlockRecord[],
+  };
+}
+
+function validateV1StoreData(raw: Record<string, unknown>): StoreDataBase | null {
+  if (raw.schemaVersion !== PREVIOUS_SCHEMA_VERSION) return null;
+  return validateBaseStoreData(raw);
 }
 
 function createEmptyState(): StoreData {
@@ -419,6 +471,7 @@ function createEmptyState(): StoreData {
     processedUpdates: [],
     orphans: [],
     rateLimits: [],
+    spamBlocks: [],
   };
 }
 
@@ -448,6 +501,7 @@ function createEmptySummary(): CleanupSummary {
     processedUpdatesRemoved: 0,
     orphansRemoved: 0,
     rateLimitsRemoved: 0,
+    spamBlocksRemoved: 0,
     tokensExpired: 0,
     securityMetaCleared: 0,
   };
@@ -540,6 +594,17 @@ export function runCleanup(state: StoreData, nowMs: number): CleanupSummary {
     return true;
   });
 
+  state.spamBlocks = state.spamBlocks.filter((block) => {
+    const expired = isExpiredAt(block.expiresAt, nowMs);
+    const sourceGone =
+      block.sourceLeadId !== null && !remainingLeadIds.has(block.sourceLeadId);
+    if (expired || sourceGone) {
+      summary.spamBlocksRemoved += 1;
+      return false;
+    }
+    return true;
+  });
+
   summary.changed =
     summary.leadsRemoved > 0 ||
     summary.routesRemoved > 0 ||
@@ -548,6 +613,7 @@ export function runCleanup(state: StoreData, nowMs: number): CleanupSummary {
     summary.processedUpdatesRemoved > 0 ||
     summary.orphansRemoved > 0 ||
     summary.rateLimitsRemoved > 0 ||
+    summary.spamBlocksRemoved > 0 ||
     summary.tokensExpired > 0 ||
     summary.securityMetaCleared > 0;
 
@@ -662,6 +728,25 @@ export class LeadStore {
     }
 
     const version = parsed.schemaVersion;
+    if (version === PREVIOUS_SCHEMA_VERSION) {
+      const base = validateV1StoreData(parsed);
+      if (!base) {
+        await this.quarantineCorrupt("invalid-shape");
+        this.state = createEmptyState();
+        return;
+      }
+      const migrated: StoreData = {
+        schemaVersion: SCHEMA_VERSION,
+        ...base,
+        spamBlocks: [],
+      };
+      runCleanup(migrated, this.now().getTime());
+      migrated.updatedAt = this.now().toISOString();
+      await this.writeAtomic(migrated);
+      this.state = migrated;
+      return;
+    }
+
     if (typeof version === "number" && Number.isFinite(version) && version !== SCHEMA_VERSION) {
       this.logger.error(`[lead-store] unsupported schemaVersion ${version}; refusing to modify ${this.path}`);
       throw new UnsupportedSchemaVersionError(version);

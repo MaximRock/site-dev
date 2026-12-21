@@ -5,6 +5,11 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import {
+  hashSpamValue,
+  normalizeCommentPattern,
+  normalizeContact,
+} from "../src/lib/lead-anti-spam.ts";
+import {
   createLeadStore,
   RETENTION_MS,
 } from "../src/lib/lead-store.ts";
@@ -255,6 +260,9 @@ async function main() {
             id: overrides.chatId ?? OWNER_CHAT_ID,
             type: overrides.chatType ?? "private",
           },
+          ...(typeof overrides.messageText === "string"
+            ? { text: overrides.messageText }
+            : {}),
         },
         data: overrides.data ?? "",
       },
@@ -1311,6 +1319,7 @@ async function main() {
     commandRequests = telegram.requests.slice(requestStart);
     assert.equal(commandRequests.length, 1);
     assert.match(commandRequests[0].body.text, /\/forget КОД/);
+    assert.match(commandRequests[0].body.text, /Заблокировать/);
 
     requestStart = telegram.requests.length;
     await postUpdate(
@@ -1466,6 +1475,112 @@ async function main() {
     assert.equal(forgetRequests.length, 2);
     assert.equal(forgetRequests[0].body.text, "Заявка уже удалена.");
     assert.equal(forgetRequests[1].body.text, "Заявка уже удалена");
+
+    // Block owner button adds HMAC contact/comment blocks, is idempotent and cascades on /forget.
+    const blockLead = (
+      await addLead({
+        id: "lead-block-test",
+        code: "SL-BLK234",
+        name: "Спамер",
+        contact: "+7 (999) 123-45-67",
+        comment:
+          "Если не получится дозвониться, напишите мне в ватсап +79991234567",
+      })
+    ).lead;
+    requestStart = telegram.requests.length;
+    await postUpdate(
+      callbackUpdate({
+        callbackId: "cb-block",
+        messageId: 8500,
+        data: `block:${blockLead.id}`,
+        messageText: `Новая заявка\nКод заявки: ${blockLead.code}`,
+      }),
+    );
+    let blockRequests = telegram.requests.slice(requestStart);
+    assert.equal(blockRequests.length, 2);
+    assert.equal(blockRequests[0].method, "editMessageText");
+    assert.match(blockRequests[0].body.text, /Новая заявка/);
+    assert.match(blockRequests[0].body.text, /Заблокировано\./);
+    assert.deepEqual(blockRequests[0].body.reply_markup, {
+      inline_keyboard: [],
+    });
+    assert.equal(blockRequests[1].method, "answerCallbackQuery");
+    assert.equal(blockRequests[1].body.text, "Отправитель заблокирован");
+    state = await getState();
+    assert.equal(state.spamBlocks.length, 2);
+    assert.ok(
+      state.spamBlocks.every(
+        (block) =>
+          block.source === "owner" &&
+          block.sourceLeadId === blockLead.id &&
+          /^[a-f0-9]{64}$/.test(block.valueHash),
+      ),
+    );
+    const contactBlock = state.spamBlocks.find((block) => block.kind === "contact");
+    const commentBlock = state.spamBlocks.find((block) => block.kind === "comment");
+    assert.equal(
+      contactBlock.valueHash,
+      hashSpamValue(BOT_TOKEN, "contact", normalizeContact(blockLead.contact)),
+    );
+    assert.equal(
+      commentBlock.valueHash,
+      hashSpamValue(
+        BOT_TOKEN,
+        "comment",
+        normalizeCommentPattern(blockLead.comment),
+      ),
+    );
+    const blockSerialized = JSON.stringify(state.spamBlocks);
+    assert.ok(!blockSerialized.includes("999"));
+    assert.ok(!blockSerialized.includes("ватсап"));
+    assert.equal(contactBlock.expiresAt, iso(nowMs + RETENTION_MS.spamBlock));
+
+    requestStart = telegram.requests.length;
+    await postUpdate(
+      callbackUpdate({
+        callbackId: "cb-block-repeat",
+        messageId: 8500,
+        data: `block:${blockLead.id}`,
+        messageText: `Новая заявка\nКод заявки: ${blockLead.code}\n\nЗаблокировано.`,
+      }),
+    );
+    blockRequests = telegram.requests.slice(requestStart);
+    assert.equal(blockRequests[0].body.text.match(/Заблокировано\./g)?.length, 1);
+    assert.equal(blockRequests[1].body.text, "Уже заблокировано");
+    assert.equal((await getState()).spamBlocks.length, 2);
+
+    requestStart = telegram.requests.length;
+    await postUpdate(
+      callbackUpdate({
+        callbackId: "cb-block-missing",
+        messageId: 8501,
+        data: "block:00000000-0000-0000-0000-000000000000",
+      }),
+    );
+    blockRequests = telegram.requests.slice(requestStart);
+    assert.equal(blockRequests.length, 1);
+    assert.equal(blockRequests[0].method, "answerCallbackQuery");
+    assert.equal(blockRequests[0].body.text, "Заявка не найдена");
+
+    await postUpdate(
+      messageUpdate({
+        chatId: OWNER_CHAT_ID,
+        userId: OWNER_CHAT_ID,
+        messageId: 8502,
+        text: `/forget ${blockLead.code}`,
+      }),
+    );
+    const blockForgetCard = lastRequest();
+    await postUpdate(
+      callbackUpdate({
+        callbackId: "cb-block-forget-confirm",
+        messageId: blockForgetCard.resultMessageId,
+        data: `forget:confirm:lead:${blockLead.id}`,
+      }),
+    );
+    state = await getState();
+    assert.equal(state.leads.some((item) => item.id === blockLead.id), false);
+    assert.equal(state.spamBlocks.length, 0);
 
     // Forget orphan via reply with confirmation.
     await postUpdate(
@@ -1808,6 +1923,7 @@ async function main() {
     console.log("ok: off-route reply, owner album hint, non-owner callback ignored");
     console.log("ok: owner group routing, stranger in group ignored");
     console.log("ok: /help, /forget usage/not-found, lead and orphan forget confirm");
+    console.log("ok: block button adds hashed contact/comment blocks, idempotent, forget cascades");
     console.log("ok: setMyCommands scopes, production API base guard");
     console.log("ok: cleanup timer unref and removes expired records");
     console.log("ok: storage failure returns 503; no texts/tokens/PII in store or logs");

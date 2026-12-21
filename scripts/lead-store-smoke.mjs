@@ -153,7 +153,6 @@ async function testExtendedSecurityMeta(root) {
     ipHash: "a".repeat(64),
     userAgent: "TestBrowser/1.0",
     referer: "https://style-logic.ru/",
-    captchaStatus: "passed",
   };
   await store.update((state) => {
     state.leads.push(
@@ -301,7 +300,7 @@ async function testUnsupportedSchema(root) {
   const file = path.join(dir, "leads.json");
   await fs.mkdir(dir, { recursive: true });
   const original = JSON.stringify({
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: null,
     leads: [],
     routes: [],
@@ -310,6 +309,7 @@ async function testUnsupportedSchema(root) {
     processedUpdates: [],
     orphans: [],
     rateLimits: [],
+    spamBlocks: [],
   });
   await fs.writeFile(file, original, { mode: 0o600 });
 
@@ -322,14 +322,145 @@ async function testUnsupportedSchema(root) {
 
   await assert.rejects(
     () => store.init(),
-    (error) => error instanceof UnsupportedSchemaVersionError && error.observedVersion === 2,
+    (error) => error instanceof UnsupportedSchemaVersionError && error.observedVersion === 3,
   );
   assert.equal(await fs.readFile(file, "utf8"), original);
   const entries = await fs.readdir(dir);
   assert.ok(!entries.some((name) => name.includes(".corrupt-")));
-  assert.ok(errors.some((message) => message.includes("unsupported schemaVersion 2")));
+  assert.ok(errors.some((message) => message.includes("unsupported schemaVersion 3")));
 
   console.log("ok: unsupported schemaVersion refused without overwrite");
+}
+
+async function testMigrateV1ToV2(root) {
+  const dir = path.join(root, "migrate-v1");
+  const file = path.join(dir, "leads.json");
+  await fs.mkdir(dir, { recursive: true });
+  const lead = makeLead(T0, {
+    id: "lead-v1",
+    code: "SL-V1X234",
+    securityMeta: {
+      suspiciouslyFast: false,
+      formStartedAt: iso(T0 - 5000),
+      recordedAt: iso(T0),
+      spamScore: 10,
+      spamLevel: "low",
+      reasons: ["missing_form_started_at"],
+      ipHash: null,
+      userAgent: "OldBrowser/1.0",
+      referer: null,
+    },
+  });
+  const v1 = {
+    schemaVersion: 1,
+    updatedAt: iso(T0),
+    leads: [lead],
+    routes: [],
+    drafts: [],
+    idempotency: [],
+    processedUpdates: [],
+    orphans: [],
+    rateLimits: [],
+  };
+  await fs.writeFile(file, JSON.stringify(v1), { mode: 0o600 });
+
+  const { logger, errors } = makeLogger();
+  const store = createLeadStore({
+    path: file,
+    now: () => new Date(T0 + 1000),
+    logger,
+  });
+  const state = await store.read((snapshot) => structuredClone(snapshot));
+  assert.equal(state.schemaVersion, 2);
+  assert.equal(state.leads.length, 1);
+  assert.equal(state.leads[0].id, "lead-v1");
+  assert.equal(state.leads[0].securityMeta.userAgent, "OldBrowser/1.0");
+  assert.deepEqual(state.spamBlocks, []);
+  assert.equal(errors.length, 0);
+
+  const raw = JSON.parse(await fs.readFile(file, "utf8"));
+  assert.equal(raw.schemaVersion, 2);
+  assert.deepEqual(raw.spamBlocks, []);
+  assert.equal(raw.leads[0].id, "lead-v1");
+  assert.equal((await fs.stat(file)).mode & 0o777, 0o600);
+  assert.equal(
+    (await fs.readdir(dir)).some((name) => name.includes(".corrupt-")),
+    false,
+  );
+
+  const reloaded = createLeadStore({
+    path: file,
+    now: () => new Date(T0 + 1000),
+    logger: quietLogger,
+  });
+  assert.equal(await reloaded.read((snapshot) => snapshot.leads.length), 1);
+  console.log("ok: schema v1 migrates to v2 preserving leads and adding empty spamBlocks");
+}
+
+async function testSpamBlocks(root) {
+  const file = path.join(root, "spam-blocks", "leads.json");
+  let nowMs = T0;
+  const store = createLeadStore({
+    path: file,
+    now: () => new Date(nowMs),
+    logger: quietLogger,
+  });
+
+  await store.update((state) => {
+    state.leads.push(
+      makeLead(T0, { id: "lead-blocked", code: "SL-BLK234" }),
+      makeLead(T0, {
+        id: "lead-failed-block",
+        code: "SL-FLB234",
+        ownerDeliveryStatus: "failed",
+      }),
+    );
+    state.spamBlocks.push(
+      {
+        id: "block-contact",
+        kind: "contact",
+        valueHash: "a".repeat(64),
+        source: "owner",
+        sourceLeadId: "lead-blocked",
+        createdAt: iso(T0),
+        expiresAt: iso(T0 + RETENTION_MS.spamBlock),
+      },
+      {
+        id: "block-comment",
+        kind: "comment",
+        valueHash: "b".repeat(64),
+        source: "owner",
+        sourceLeadId: null,
+        createdAt: iso(T0),
+        expiresAt: iso(T0 + RETENTION_MS.spamBlock),
+      },
+      {
+        id: "block-failed-lead",
+        kind: "contact",
+        valueHash: "c".repeat(64),
+        source: "owner",
+        sourceLeadId: "lead-failed-block",
+        createdAt: iso(T0),
+        expiresAt: iso(T0 + RETENTION_MS.spamBlock),
+      },
+    );
+  });
+
+  nowMs = T0 + RETENTION_MS.undeliveredLead + 1000;
+  let summary = await store.cleanup();
+  assert.equal(summary.leadsRemoved, 1);
+  assert.equal(summary.spamBlocksRemoved, 1);
+  assert.deepEqual(
+    await store.read((state) => state.spamBlocks.map((block) => block.id)),
+    ["block-contact", "block-comment"],
+  );
+
+  nowMs = T0 + RETENTION_MS.spamBlock + 1000;
+  summary = await store.cleanup();
+  assert.equal(summary.spamBlocksRemoved, 2);
+  assert.deepEqual(await store.read((state) => state.spamBlocks), []);
+
+  console.log("ok: spamBlocks cleanup, cascade on lead removal and TTL 30 days");
 }
 
 async function testCleanup(root) {
@@ -583,6 +714,8 @@ async function main() {
     await testCorruptJson(root);
     await testInvalidShape(root);
     await testUnsupportedSchema(root);
+    await testMigrateV1ToV2(root);
+    await testSpamBlocks(root);
     await testCleanup(root);
     console.log("lead-store smoke: all checks passed");
   } finally {

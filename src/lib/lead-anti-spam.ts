@@ -13,12 +13,10 @@ export const SPAM_REASONS = [
   "fast_submit",
   "missing_form_started_at",
   "task_unknown",
-  "captcha_unavailable",
 ] as const;
 
 export type SpamReason = (typeof SPAM_REASONS)[number];
 export type SpamLevel = "low" | "medium" | "high";
-export type CaptchaStatus = "passed" | "unavailable";
 
 export const SPAM_WEIGHTS: Record<SpamReason, number> = {
   phone_in_comment: 45,
@@ -30,7 +28,6 @@ export const SPAM_WEIGHTS: Record<SpamReason, number> = {
   fast_submit: 25,
   missing_form_started_at: 10,
   task_unknown: 10,
-  captcha_unavailable: 25,
 };
 
 export interface SpamAssessment {
@@ -46,7 +43,6 @@ export interface SpamAssessmentInput {
   taskKnown: boolean;
   formStartedAtProvided: boolean;
   suspiciouslyFast: boolean;
-  captchaUnavailable: boolean;
   existingContacts?: readonly string[];
   existingCommentPatterns?: readonly string[];
 }
@@ -134,14 +130,6 @@ export function isSpamLevel(value: unknown): value is SpamLevel {
   return value === "low" || value === "medium" || value === "high";
 }
 
-export function isCaptchaStatus(value: unknown): value is CaptchaStatus {
-  return value === "passed" || value === "unavailable";
-}
-
-function sumReasons(reasons: readonly SpamReason[]): number {
-  return reasons.reduce((sum, reason) => sum + SPAM_WEIGHTS[reason], 0);
-}
-
 export function assessSpam(input: SpamAssessmentInput): SpamAssessment {
   const reasons: SpamReason[] = [];
   const contactPhone = normalizePhone(input.contact);
@@ -183,17 +171,9 @@ export function assessSpam(input: SpamAssessmentInput): SpamAssessment {
     reasons.push("task_unknown");
   }
 
-  const baseScore = sumReasons(reasons);
-  let score = baseScore;
-  if (input.captchaUnavailable) {
-    reasons.push("captcha_unavailable");
-    score += SPAM_WEIGHTS.captcha_unavailable;
-  }
-
-  // Недоступность CAPTCHA не должна приводить к молчаливому отсеву:
-  // high определяется только по признакам самого содержимого заявки.
+  const score = reasons.reduce((sum, reason) => sum + SPAM_WEIGHTS[reason], 0);
   const level: SpamLevel =
-    baseScore >= SPAM_SCORE_THRESHOLD_HIGH
+    score >= SPAM_SCORE_THRESHOLD_HIGH
       ? "high"
       : score >= SPAM_SCORE_THRESHOLD_MEDIUM
         ? "medium"

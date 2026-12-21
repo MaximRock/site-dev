@@ -8,10 +8,8 @@ import {
   hashSpamValue,
   normalizeCommentPattern,
   normalizeContact,
-  type CaptchaStatus,
   type SpamAssessment,
 } from "./lead-anti-spam.ts";
-import type { SmartCaptchaVerification } from "./smartcaptcha.ts";
 import {
   buildTelegramStartUrl,
   createStartToken,
@@ -21,7 +19,6 @@ import {
 export const LEAD_HONEYPOT_FIELD = "website";
 export const LEAD_FORM_STARTED_FIELD = "formStartedAt";
 export const LEAD_IDEMPOTENCY_FIELD = "idempotencyKey";
-export const LEAD_CAPTCHA_FIELD = "captchaToken";
 
 const LEAD_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LEAD_CODE_LENGTH = 6;
@@ -36,8 +33,6 @@ const MAX_USER_AGENT_LENGTH = 300;
 const MAX_REFERER_LENGTH = 500;
 const TELEGRAM_API_DEFAULT_BASE = "https://api.telegram.org";
 const TELEGRAM_REQUEST_TIMEOUT_MS = 8000;
-const CAPTCHA_FAILED_MESSAGE =
-  "Не удалось подтвердить, что вы не робот. Попробуйте ещё раз или обновите страницу.";
 
 export interface LeadIntakeLogger {
   error(message: string): void;
@@ -58,16 +53,11 @@ export interface LeadIntakeOptions {
   now?: () => Date;
   logger?: LeadIntakeLogger;
   fetchImpl?: typeof fetch;
-  verifyCaptcha?: (input: {
-    token: string | null;
-    ip: string | null;
-  }) => Promise<SmartCaptchaVerification>;
 }
 
 export interface LeadIntakeResponseBody {
   ok: boolean;
   message?: string;
-  code?: string;
   telegramStartUrl?: string | null;
 }
 
@@ -93,14 +83,13 @@ interface IntakeInput {
   formStartedAtProvided: boolean;
   suspiciouslyFast: boolean;
   requestNow: Date;
-  requestIp: string | null;
   ipHash: string | null;
   userAgent: string | null;
   referer: string | null;
-  captchaToken: string | null;
 }
 
 interface OwnerMessageData {
+  leadId: string;
   name: string;
   contact: string;
   taskLabel: string;
@@ -200,6 +189,19 @@ function buildOwnerText(data: OwnerMessageData): string {
   return lines.join("\n");
 }
 
+function buildOwnerKeyboard(leadId: string) {
+  return {
+    inline_keyboard: [
+      [
+        {
+          text: "Заблокировать",
+          callback_data: `block:${leadId}`,
+        },
+      ],
+    ],
+  };
+}
+
 function parseFormStartedAt(
   value: unknown,
   requestNow: Date,
@@ -240,6 +242,7 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
         body: JSON.stringify({
           chat_id: options.ownerChatId,
           text: buildOwnerText(data),
+          reply_markup: buildOwnerKeyboard(data.leadId),
         }),
         signal: AbortSignal.timeout(TELEGRAM_REQUEST_TIMEOUT_MS),
       });
@@ -278,6 +281,7 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
 
   function leadToOwnerData(lead: LeadRecord): OwnerMessageData {
     return {
+      leadId: lead.id,
       name: lead.name,
       contact: lead.contact,
       taskLabel: lead.taskLabel,
@@ -344,7 +348,6 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     input: IntakeInput,
     idempotencyKey: string,
     assessment: SpamAssessment,
-    captchaStatus: CaptchaStatus,
   ): Promise<LeadIntakeResult> {
     const leadId = randomUUID();
     const token = createStartToken(options.botToken, leadId);
@@ -384,7 +387,6 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
           ipHash: input.ipHash,
           userAgent: input.userAgent,
           referer: input.referer,
-          captchaStatus,
         },
       };
       state.leads.push(lead);
@@ -398,6 +400,7 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     });
 
     const sendResult = await sendOwnerMessage({
+      leadId,
       name: input.name,
       contact: input.contact,
       taskLabel: input.taskLabel,
@@ -429,17 +432,19 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     clientKey: string | null,
   ): Promise<LeadIntakeResult> {
     const idempotencyKey = clientKey ?? `internal_${randomUUID()}`;
+    const nowMs = input.requestNow.getTime();
 
     const snapshot = await options.store.read((state) => {
       if (clientKey) {
         const entry = state.idempotency.find((item) => item.key === clientKey);
         if (entry) {
           const lead = state.leads.find((item) => item.id === entry.leadId) ?? null;
-          if (lead && Date.parse(entry.expiresAt) > input.requestNow.getTime()) {
+          if (lead && Date.parse(entry.expiresAt) > nowMs) {
             return {
               existingLead: lead,
               existingContacts: [] as string[],
               existingCommentPatterns: [] as string[],
+              activeBlocks: new Set<string>(),
             };
           }
         }
@@ -447,7 +452,6 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
 
       const existingContacts: string[] = [];
       const existingCommentPatterns: string[] = [];
-      const nowMs = input.requestNow.getTime();
       for (const lead of state.leads) {
         const ageMs = nowMs - Date.parse(lead.createdAt);
         if (!Number.isFinite(ageMs) || ageMs < 0 || ageMs > DUPLICATE_WINDOW_MS) {
@@ -457,14 +461,36 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
         const pattern = normalizeCommentPattern(lead.comment);
         if (pattern) existingCommentPatterns.push(pattern);
       }
-      return { existingLead: null, existingContacts, existingCommentPatterns };
+      const activeBlocks = new Set<string>();
+      for (const block of state.spamBlocks) {
+        if (Date.parse(block.expiresAt) > nowMs) {
+          activeBlocks.add(`${block.kind}:${block.valueHash}`);
+        }
+      }
+      return { existingLead: null, existingContacts, existingCommentPatterns, activeBlocks };
     });
 
     if (snapshot.existingLead) {
       return resumeExisting(snapshot.existingLead, input);
     }
 
-    const baseInput = {
+    const normalizedContact = normalizeContact(input.contact);
+    const contactHash = hashSpamValue(options.botToken, "contact", normalizedContact);
+    const commentPattern = normalizeCommentPattern(input.comment);
+    const commentHash = commentPattern
+      ? hashSpamValue(options.botToken, "comment", commentPattern)
+      : null;
+    const blockedByContact = snapshot.activeBlocks.has(`contact:${contactHash}`);
+    const blockedByComment =
+      commentHash !== null && snapshot.activeBlocks.has(`comment:${commentHash}`);
+    if (blockedByContact || blockedByComment) {
+      logger.warn?.(
+        `[lead-intake] blocked by spam blocklist reasons=${blockedByContact ? "contact" : "comment"}`,
+      );
+      return { status: 200, body: { ok: true } };
+    }
+
+    const assessment = assessSpam({
       name: input.name,
       contact: input.contact,
       comment: input.comment,
@@ -473,46 +499,16 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
       suspiciouslyFast: input.suspiciouslyFast,
       existingContacts: snapshot.existingContacts,
       existingCommentPatterns: snapshot.existingCommentPatterns,
-    };
-    const baseAssessment = assessSpam({
-      ...baseInput,
-      captchaUnavailable: false,
     });
 
-    if (baseAssessment.level === "high") {
+    if (assessment.level === "high") {
       logger.warn?.(
-        `[lead-intake] spam rejected score=${baseAssessment.score} reasons=${baseAssessment.reasons.join(",")}`,
+        `[lead-intake] spam rejected score=${assessment.score} reasons=${assessment.reasons.join(",")}`,
       );
       return { status: 200, body: { ok: true } };
     }
 
-    let captchaStatus: CaptchaStatus = "unavailable";
-    if (options.verifyCaptcha) {
-      const verification = await options.verifyCaptcha({
-        token: input.captchaToken,
-        ip: input.requestIp,
-      });
-      if (verification.status === "failed") {
-        return {
-          status: 400,
-          body: {
-            ok: false,
-            code: "captcha_failed",
-            message: CAPTCHA_FAILED_MESSAGE,
-          },
-        };
-      }
-      if (verification.status === "passed") {
-        captchaStatus = "passed";
-      }
-    }
-
-    const assessment =
-      captchaStatus === "unavailable"
-        ? assessSpam({ ...baseInput, captchaUnavailable: true })
-        : baseAssessment;
-
-    return createNew(input, idempotencyKey, assessment, captchaStatus);
+    return createNew(input, idempotencyKey, assessment);
   }
 
   async function runSafely(
@@ -585,11 +581,6 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
 
     const formMeta = parseFormStartedAt(payload[LEAD_FORM_STARTED_FIELD], requestNow);
     const requestIp = parseClientIp(context.ip);
-    const rawCaptchaToken = payload[LEAD_CAPTCHA_FIELD];
-    const captchaToken =
-      typeof rawCaptchaToken === "string" && rawCaptchaToken.trim() !== ""
-        ? rawCaptchaToken.trim()
-        : null;
 
     const input: IntakeInput = {
       name,
@@ -604,11 +595,9 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
       formStartedAtProvided: formMeta.formStartedAt !== null,
       suspiciouslyFast: formMeta.suspiciouslyFast,
       requestNow,
-      requestIp,
       ipHash: requestIp ? hashSpamValue(options.botToken, "ip", requestIp) : null,
       userAgent: cleanRequestText(context.userAgent, MAX_USER_AGENT_LENGTH),
       referer: cleanRequestText(context.referer, MAX_REFERER_LENGTH),
-      captchaToken,
     };
 
     if (clientKey) {

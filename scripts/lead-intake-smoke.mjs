@@ -4,7 +4,7 @@ import { promises as fs } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { hashSpamValue } from "../src/lib/lead-anti-spam.ts";
+import { hashSpamValue, normalizeContact } from "../src/lib/lead-anti-spam.ts";
 import { createLeadIntake } from "../src/lib/lead-intake.ts";
 import { createLeadStore, RETENTION_MS } from "../src/lib/lead-store.ts";
 import { createStartToken, hashStartToken } from "../src/lib/lead-token.ts";
@@ -83,8 +83,6 @@ async function main() {
   const errors = [];
   const warns = [];
   let nowMs = T0;
-  let captchaMode = "passed";
-  const captchaCalls = [];
 
   const store = createLeadStore({
     path: storePath,
@@ -100,16 +98,6 @@ async function main() {
     logger: {
       error: (message) => errors.push(message),
       warn: (message) => warns.push(message),
-    },
-    verifyCaptcha: async (input) => {
-      captchaCalls.push(input);
-      if (captchaMode === "failed") {
-        return { status: "failed", errorCode: "rejected" };
-      }
-      if (captchaMode === "unavailable") {
-        return { status: "unavailable", errorCode: "network" };
-      }
-      return { status: "passed", errorCode: null };
     },
   });
 
@@ -143,11 +131,17 @@ async function main() {
     assert.equal(lead.securityMeta.spamScore, 0);
     assert.equal(lead.securityMeta.spamLevel, "low");
     assert.deepEqual(lead.securityMeta.reasons, []);
-    assert.equal(lead.securityMeta.captchaStatus, "passed");
     assert.equal(lead.securityMeta.ipHash, null);
     assert.equal(lead.securityMeta.userAgent, null);
     assert.equal(lead.securityMeta.referer, null);
-    assert.equal(captchaCalls.length, 1);
+    assert.equal(
+      telegram.requests[0].body.reply_markup.inline_keyboard[0][0].callback_data,
+      `block:${lead.id}`,
+    );
+    assert.equal(
+      telegram.requests[0].body.reply_markup.inline_keyboard[0][0].text,
+      "Заблокировать",
+    );
     const token = new URL(first.body.telegramStartUrl).searchParams.get("start");
     assert.ok(token);
     assert.equal((await fs.readFile(storePath, "utf8")).includes(token), false);
@@ -155,7 +149,6 @@ async function main() {
     const duplicate = await intake.handle(payload);
     assert.deepEqual(duplicate, first);
     assert.equal(telegram.requests.length, 1);
-    assert.equal(captchaCalls.length, 1);
     assert.equal(await store.read((state) => state.leads.length), 1);
 
     const concurrentPayload = makePayload({
@@ -291,7 +284,6 @@ async function main() {
 
     const leadsBeforeSpam = await store.read((state) => state.leads.length);
     const requestsBeforeSpam = telegram.requests.length;
-    const captchaBeforeSpam = captchaCalls.length;
     const spamResult = await intake.handle(
       makePayload({
         name: "Мария",
@@ -303,7 +295,6 @@ async function main() {
     );
     assert.deepEqual(spamResult, { status: 200, body: { ok: true } });
     assert.equal(telegram.requests.length, requestsBeforeSpam);
-    assert.equal(captchaCalls.length, captchaBeforeSpam);
     assert.equal(await store.read((state) => state.leads.length), leadsBeforeSpam);
     assert.ok(warns.some((message) => message.includes("spam rejected")));
     assert.ok(!warns.join("\n").includes("79011888626"));
@@ -328,42 +319,37 @@ async function main() {
     assert.equal(mediumLead.securityMeta.spamScore, 45);
     assert.deepEqual(mediumLead.securityMeta.reasons, ["phone_in_comment"]);
 
-    const leadsBeforeCaptchaFail = await store.read((state) => state.leads.length);
-    const requestsBeforeCaptchaFail = telegram.requests.length;
-    captchaMode = "failed";
-    const captchaFailResult = await intake.handle(
+    const leadsBeforeBlocked = await store.read((state) => state.leads.length);
+    const requestsBeforeBlocked = telegram.requests.length;
+    const blockedContact = "+7 (999) 555-00-00";
+    await store.update((state) => {
+      state.spamBlocks.push({
+        id: "block-contact-test",
+        kind: "contact",
+        valueHash: hashSpamValue(
+          BOT_TOKEN,
+          "contact",
+          normalizeContact(blockedContact),
+        ),
+        source: "owner",
+        sourceLeadId: null,
+        createdAt: iso(nowMs),
+        expiresAt: iso(nowMs + RETENTION_MS.spamBlock),
+      });
+    });
+    const blockedResult = await intake.handle(
       makePayload({
-        name: "Без капчи",
-        contact: "@captcha_fail",
-        comment: "Проверка ошибки капчи",
+        name: "Заблокированный",
+        contact: blockedContact,
+        comment: "Нужен сайт для нового проекта",
       }),
     );
-    assert.equal(captchaFailResult.status, 400);
-    assert.equal(captchaFailResult.body.ok, false);
-    assert.equal(captchaFailResult.body.code, "captcha_failed");
-    assert.equal(telegram.requests.length, requestsBeforeCaptchaFail);
-    assert.equal(await store.read((state) => state.leads.length), leadsBeforeCaptchaFail);
+    assert.deepEqual(blockedResult, { status: 200, body: { ok: true } });
+    assert.equal(telegram.requests.length, requestsBeforeBlocked);
+    assert.equal(await store.read((state) => state.leads.length), leadsBeforeBlocked);
+    assert.ok(warns.some((message) => message.includes("blocked by spam blocklist")));
+    assert.ok(!warns.join("\n").includes("555-00-00"));
 
-    captchaMode = "unavailable";
-    const captchaDownResult = await intake.handle(
-      makePayload({
-        name: "Капча недоступна",
-        contact: "@captcha_down",
-        comment: "Проверка недоступности капчи",
-      }),
-    );
-    assert.equal(captchaDownResult.status, 200);
-    const captchaDownLead = await store.read((state) =>
-      state.leads.find((item) => item.name === "Капча недоступна"),
-    );
-    assert.ok(captchaDownLead);
-    assert.equal(captchaDownLead.securityMeta.captchaStatus, "unavailable");
-    assert.equal(captchaDownLead.securityMeta.spamScore, 25);
-    assert.equal(captchaDownLead.securityMeta.spamLevel, "low");
-    assert.ok(captchaDownLead.securityMeta.reasons.includes("captcha_unavailable"));
-    assert.doesNotMatch(telegram.requests.at(-1).body.text, /Возможный спам: да/);
-
-    captchaMode = "passed";
     const longName = await intake.handle(
       makePayload({ name: "Д".repeat(101) }),
     );
@@ -412,8 +398,8 @@ async function main() {
     console.log("ok: fast-submit flag and invalid timestamp");
     console.log("ok: Telegram failure marks failed and retry delivers same lead");
     console.log("ok: used token returns no link and no extra message");
-    console.log("ok: high spam silently dropped, medium marked, captcha fail/down handled");
-    console.log("ok: input length limits and request metadata hash without raw IP");
+    console.log("ok: high spam silently dropped, medium marked, blocklist match dropped");
+    console.log("ok: owner block button, input length limits and metadata hash without raw IP");
     console.log("lead-intake smoke: all checks passed");
   } finally {
     await telegram.close();

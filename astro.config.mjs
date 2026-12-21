@@ -25,11 +25,7 @@ export default defineConfig({
       algorithm: 'SHA-256',
       // 'self' must be listed explicitly: non-empty resources replace the default 'self'.
       scriptDirective: {
-        resources: [
-          "'self'",
-          'https://mc.yandex.ru',
-          'https://smartcaptcha.cloud.yandex.ru',
-        ],
+        resources: ["'self'", 'https://mc.yandex.ru'],
         // is:inline scripts are not hashed by Astro; test:csp-inline fails if they drift.
         hashes: [
           // theme bootstrap (src/layouts/main.astro)
@@ -46,10 +42,10 @@ export default defineConfig({
       // Everything else; frame-ancestors is not supported in <meta> and stays in nginx.
       directives: [
         "default-src 'self'",
-        "img-src 'self' https://mc.yandex.ru https://smartcaptcha.cloud.yandex.ru",
+        "img-src 'self' https://mc.yandex.ru",
         "font-src 'self' data:",
-        "connect-src 'self' https://mc.yandex.ru https://smartcaptcha.cloud.yandex.ru",
-        "frame-src https://mc.yandex.ru https://smartcaptcha.cloud.yandex.ru",
+        "connect-src 'self' https://mc.yandex.ru",
+        "frame-src https://mc.yandex.ru",
         "worker-src 'self'",
         "manifest-src 'self'",
         "media-src 'self'",
@@ -85,16 +81,6 @@ export default defineConfig({
       LEAD_STORE_PATH: envField.string({
         context: 'server',
         access: 'secret',
-        optional: true,
-      }),
-      SMARTCAPTCHA_SERVER_KEY: envField.string({
-        context: 'server',
-        access: 'secret',
-        optional: true,
-      }),
-      SMARTCAPTCHA_CLIENT_KEY: envField.string({
-        context: 'client',
-        access: 'public',
         optional: true,
       }),
     },
