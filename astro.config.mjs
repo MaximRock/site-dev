@@ -20,6 +20,42 @@ export default defineConfig({
 
   session: false,
 
+  security: {
+    csp: {
+      algorithm: 'SHA-256',
+      // 'self' must be listed explicitly: non-empty resources replace the default 'self'.
+      scriptDirective: {
+        resources: ["'self'", 'https://mc.yandex.ru'],
+        // is:inline scripts are not hashed by Astro; test:csp-inline fails if they drift.
+        hashes: [
+          // theme bootstrap (src/layouts/main.astro)
+          'sha256-xHx27cSaBZNlfvMCa0nOH3ubh5cDnky8LN0meu1QYSQ=',
+          // consent bootstrap (src/components/CookieConsent.astro)
+          'sha256-gmuJtOfXd7LJAskm5clJXzF762ZKuFKpZm9IaobfuoM=',
+        ],
+      },
+      // <style> elements are hashed by Astro; style="" attributes can't be hashed
+      // reliably (they'd need 'unsafe-hashes'), so only the attr scope is relaxed.
+      styleDirective: {
+        resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }],
+      },
+      // Everything else; frame-ancestors is not supported in <meta> and stays in nginx.
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' https://mc.yandex.ru",
+        "font-src 'self' data:",
+        "connect-src 'self' https://mc.yandex.ru",
+        "frame-src https://mc.yandex.ru",
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "media-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ],
+    },
+  },
+
   env: {
     schema: {
       TELEGRAM_BOT_TOKEN: envField.string({
