@@ -94,6 +94,12 @@ for (const file of files) {
     warn(path, `title length ${title.length} outside 15..70`);
   if (description && (description.length < 70 || description.length > 170))
     warn(path, `description length ${description.length} outside 70..170`);
+  if (path === "/") {
+    if (title && (title.length < 40 || title.length > 45))
+      err(path, `home title length ${title.length} outside 40..45`);
+    if (description && (description.length < 120 || description.length > 130))
+      err(path, `home description length ${description.length} outside 120..130`);
+  }
 
   const h1Count = (html.match(/<h1[\s>]/g) ?? []).length;
   if (h1Count !== 1) err(path, `expected exactly one <h1>, found ${h1Count}`);
