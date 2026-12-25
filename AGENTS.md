@@ -1,3 +1,9 @@
+## База знаний
+
+Правила и паттерны: `~/kb/README.md`.
+Карточка проекта: `~/kb/projects/site-dev.md`, паттерн: `~/kb/patterns/site/README.md`.
+Планы: `docs/<тема>/{plan.md,status.md}` — см. `~/kb/rules/work-plans.md`.
+
 ## Development
 
 When starting the dev server, use background mode:
