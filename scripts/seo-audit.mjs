@@ -48,9 +48,12 @@ const metaContent = (html, attr, name) => {
   return match ? match[1] : null;
 };
 
+const isThankYouPage = (path) => path.startsWith("/spasibo/");
+const isUtilityNoindex = (path) => path === "/404.html" || isThankYouPage(path);
+
 const expectedSchemaTypes = (path) => {
   if (path === "/") return ["Organization", "WebSite", "Service"];
-  if (path === "/404.html") return ["Organization", "WebSite"];
+  if (isUtilityNoindex(path)) return ["Organization", "WebSite"];
   if (path === "/uslugi/" || path === "/keysy/")
     return ["Organization", "WebSite", "BreadcrumbList", "ItemList"];
   if (path.startsWith("/uslugi/"))
@@ -111,10 +114,14 @@ for (const file of files) {
 
   const robots = metaContent(html, "name", "robots");
   const indexable = robots?.startsWith("index") ?? false;
+  const noindexExpected = isUtilityNoindex(path);
   if (!robots) err(path, "missing robots meta");
-  else if (is404 && robots !== "noindex, follow")
-    err(path, `404 robots should be "noindex, follow", got "${robots}"`);
-  else if (!is404 && !indexable)
+  else if (noindexExpected && robots !== "noindex, follow")
+    err(
+      path,
+      `${isThankYouPage(path) ? "thank-you page" : "404"} robots should be "noindex, follow", got "${robots}"`,
+    );
+  else if (!noindexExpected && !indexable)
     err(path, `page should be indexable, robots="${robots}"`);
 
   for (const [label, attr, name] of [
