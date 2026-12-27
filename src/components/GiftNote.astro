@@ -1,0 +1,26 @@
+---
+import { NEW_YEAR_GIFT } from "../data/gift";
+import Icon from "./Icon.astro";
+
+interface Props {
+  href?: string;
+  class?: string;
+}
+
+const { href = `#${NEW_YEAR_GIFT.termsAnchorId}`, class: className } = Astro.props;
+const active = NEW_YEAR_GIFT.active;
+---
+
+{
+  active && (
+    <p class:list={["gift-note", className]}>
+      <Icon name="gift" size={18} class="gift-note__icon" />
+      <span class="gift-note__body">
+        {NEW_YEAR_GIFT.noteText}{" "}
+        <a href={href} class="gift-note__link" data-goal="gift_click">
+          {NEW_YEAR_GIFT.noteLinkLabel}
+        </a>
+      </span>
+    </p>
+  )
+}

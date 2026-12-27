@@ -1,0 +1,65 @@
+---
+import { NEW_YEAR_GIFT as GIFT } from "../data/gift";
+import Icon from "./Icon.astro";
+
+const active = GIFT.active;
+---
+
+{
+  active && (
+    <section id="gift" class="section-spacing" aria-labelledby="gift-title">
+      <div class="container-x">
+        <div class="gift-grid">
+          <div class="gift-hero">
+            <p class="gift-hero__eyebrow">
+              <Icon name="gift" size={18} />
+              {GIFT.eyebrow}
+            </p>
+            <h2 id="gift-title" class="gift-hero__title">
+              {GIFT.title}
+            </h2>
+            <p class="gift-hero__subtitle">{GIFT.subtitle}</p>
+            <p class="gift-hero__condition">{GIFT.condition}</p>
+            <div class="gift-hero__actions">
+              <a href={GIFT.ctaHref} class="btn gift-hero__btn" data-goal="gift_cta">
+                {GIFT.ctaLabel}
+              </a>
+              <a
+                href={`#${GIFT.termsAnchorId}`}
+                class="gift-hero__link"
+                data-goal="gift_click"
+              >
+                {GIFT.noteLinkLabel}
+              </a>
+            </div>
+          </div>
+
+          <div class="gift-card">
+            <h3 class="gift-card__title">{GIFT.benefitsTitle}</h3>
+            <ul class="gift-benefits">
+              {GIFT.benefits.map((item) => (
+                <li class="gift-benefits__item">
+                  <span class="gift-benefits__mark" aria-hidden="true">
+                    <Icon name="check" size={16} />
+                  </span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="gift-card__closing">{GIFT.closing}</p>
+          </div>
+        </div>
+
+        <div id={GIFT.termsAnchorId} class="gift-terms">
+          <h3 class="gift-terms__title">{GIFT.termsTitle}</h3>
+          <ul class="gift-terms__list">
+            {GIFT.terms.map((term) => (
+              <li>{term}</li>
+            ))}
+          </ul>
+          <p class="gift-terms__legal">{GIFT.legal}</p>
+        </div>
+      </div>
+    </section>
+  )
+}
