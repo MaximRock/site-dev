@@ -271,6 +271,107 @@ async function main() {
     const badJson = await post("{bad json");
     assert.equal(badJson.status, 400);
 
+    const auditResponse = await post({
+      kind: "audit",
+      name: "Алиса",
+      contact: "@http_audit_user",
+      siteUrl: "example.ru",
+      problem: "mobile",
+      comment: "Неудобно пользоваться с телефона",
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(Date.now() - 5000).toISOString(),
+    });
+    assert.equal(auditResponse.status, 200);
+    assert.equal(auditResponse.body.ok, true);
+    assert.match(
+      telegram.requests.at(-1).body.text,
+      /^Новая заявка · Бесплатный разбор сайта\n/,
+    );
+    assert.match(telegram.requests.at(-1).body.text, /Сайт: https:\/\/example\.ru\/\n/);
+    assert.match(telegram.requests.at(-1).body.text, /Проблема: Неудобно пользоваться с телефона\n/);
+
+    const selectionResponse = await post({
+      kind: "selection",
+      name: "Борис",
+      contact: "@http_selection_user",
+      sphere: "Пекарня",
+      siteTask: "leads",
+      hasSite: "existing",
+      siteUrl: "bakery.example",
+      features: ["request-form", "catalog"],
+      budget: "40-80k",
+      timing: "1-3-months",
+      comment: "",
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(Date.now() - 5000).toISOString(),
+    });
+    assert.equal(selectionResponse.status, 200);
+    assert.equal(selectionResponse.body.ok, true);
+    assert.match(
+      telegram.requests.at(-1).body.text,
+      /^Новая заявка · Бесплатный подбор решения\n/,
+    );
+    assert.match(telegram.requests.at(-1).body.text, /Функционал: Форма заявки, Каталог товаров или услуг\n/);
+
+    const quizResponse = await post({
+      kind: "quiz",
+      name: "Вера",
+      contact: "@http_quiz_user",
+      answers: {
+        sphere: "education",
+        presence: "none",
+        siteTask: "launch",
+        format: "multipage",
+        features: ["online-booking"],
+        timing: "flexible",
+      },
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(Date.now() - 5000).toISOString(),
+    });
+    assert.equal(quizResponse.status, 200);
+    assert.equal(quizResponse.body.ok, true);
+    assert.match(telegram.requests.at(-1).body.text, /^Новая заявка · Подбор по квизу\n/);
+    assert.match(telegram.requests.at(-1).body.text, /Формат сайта: Многостраничный сайт\n/);
+
+    const storedWithKinds = JSON.parse(await fs.readFile(storePath, "utf8"));
+    assert.equal(storedWithKinds.schemaVersion, 2);
+    assert.equal(storedWithKinds.leads.length, 6);
+    const storedAudit = storedWithKinds.leads.find((lead) => lead.name === "Алиса");
+    assert.equal(storedAudit.kind, "audit");
+    assert.deepEqual(storedAudit.details, [
+      { label: "Сайт", value: "https://example.ru/" },
+      { label: "Проблема", value: "Неудобно пользоваться с телефона" },
+    ]);
+    const storedSelection = storedWithKinds.leads.find((lead) => lead.name === "Борис");
+    assert.equal(storedSelection.kind, "selection");
+    assert.equal(storedSelection.details.length, 7);
+    const storedQuiz = storedWithKinds.leads.find((lead) => lead.name === "Вера");
+    assert.equal(storedQuiz.kind, "quiz");
+    assert.equal(storedQuiz.details.length, 6);
+
+    const badKindHttp = await post({
+      kind: "bogus",
+      name: "Неизвестный вид",
+      contact: "@http_bad_kind",
+      consent: true,
+    });
+    assert.equal(badKindHttp.status, 400);
+    const badAuditHttp = await post({
+      kind: "audit",
+      name: "Плохой сайт",
+      contact: "@http_bad_url",
+      siteUrl: "not a url",
+      consent: true,
+    });
+    assert.equal(badAuditHttp.status, 400);
+    assert.equal(
+      JSON.parse(await fs.readFile(storePath, "utf8")).leads.length,
+      6,
+    );
+
     assert.ok(!stderr.includes("79011888626"));
     assert.ok(!stderr.includes("Если не получится"));
     assert.ok(!stderr.includes(TEST_IP));
@@ -284,6 +385,8 @@ async function main() {
     console.log("ok: high-score spam silently rejected without lead/message");
     console.log("ok: Telegram 502 marks failed, retry delivers same lead");
     console.log("ok: request metadata hash stored without raw IP; logs contain no PII/secrets");
+    console.log("ok: audit, selection and quiz via HTTP validate, store details and send Telegram");
+    console.log("ok: HTTP rejects unknown kind and invalid URL without creating leads");
     console.log("lead-intake HTTP smoke: all checks passed");
   } finally {
     child.kill("SIGTERM");

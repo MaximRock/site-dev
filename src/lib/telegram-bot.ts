@@ -21,7 +21,7 @@ import type {
   TelegramInlineKeyboardMarkup,
 } from "./telegram-api.ts";
 
-export const LEAD_FORM_URL = "https://style-logic.ru/#contacts";
+export const LEAD_FORM_URL = "https://style-logic.ru/#selection";
 export const TELEGRAM_CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 const MINUTE_MS = 60 * 1000;

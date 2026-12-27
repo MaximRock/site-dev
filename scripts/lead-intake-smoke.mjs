@@ -384,6 +384,335 @@ async function main() {
       false,
     );
 
+    // Новые виды заявок: разбор сайта, подбор решения, квиз.
+    const requestsBeforeNewKinds = telegram.requests.length;
+
+    const auditPayload = {
+      kind: "audit",
+      name: "Алиса",
+      contact: "@audit_user",
+      siteUrl: "example.ru/page",
+      problem: "few-leads",
+      comment: "Хочу больше заявок с сайта",
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(nowMs - 5000).toISOString(),
+    };
+    const auditResult = await intake.handle(auditPayload);
+    assert.equal(auditResult.status, 200);
+    assert.equal(auditResult.body.ok, true);
+    assert.match(
+      auditResult.body.telegramStartUrl,
+      /^https:\/\/t\.me\/style_logic_studio_bot\?start=[A-Za-z0-9_-]{43}$/,
+    );
+    assert.equal(telegram.requests.length, requestsBeforeNewKinds + 1);
+    const auditText = telegram.requests.at(-1).body.text;
+    assert.match(auditText, /^Новая заявка · Бесплатный разбор сайта\n/);
+    assert.match(auditText, /Сайт: https:\/\/example\.ru\/page\n/);
+    assert.match(auditText, /Проблема: Мало заявок с сайта\n/);
+    assert.match(auditText, /Имя: Алиса\n/);
+    assert.match(auditText, /Контакт: @audit_user\n/);
+    const auditLead = await store.read((state) =>
+      state.leads.find((item) => item.name === "Алиса"),
+    );
+    assert.ok(auditLead);
+    assert.equal(auditLead.kind, "audit");
+    assert.equal(auditLead.kindLabel, "Бесплатный разбор сайта");
+    assert.equal(auditLead.task, "audit");
+    assert.equal(auditLead.taskLabel, "разбор сайта");
+    assert.deepEqual(auditLead.details, [
+      { label: "Сайт", value: "https://example.ru/page" },
+      { label: "Проблема", value: "Мало заявок с сайта" },
+    ]);
+
+    const duplicateAudit = await intake.handle(auditPayload);
+    assert.deepEqual(duplicateAudit, auditResult);
+    assert.equal(telegram.requests.length, requestsBeforeNewKinds + 1);
+
+    const badKind = await intake.handle(makePayload({ kind: "bogus" }));
+    assert.equal(badKind.status, 400);
+    const missingAuditUrl = await intake.handle({
+      kind: "audit",
+      name: "Без URL",
+      contact: "@bad_url_1",
+      consent: true,
+    });
+    assert.equal(missingAuditUrl.status, 400);
+    const badAuditUrl = await intake.handle({
+      kind: "audit",
+      name: "Плохой URL",
+      contact: "@bad_url_2",
+      siteUrl: "javascript:alert(1)",
+      consent: true,
+    });
+    assert.equal(badAuditUrl.status, 400);
+    const badAuditUrlNoDot = await intake.handle({
+      kind: "audit",
+      name: "Плохой URL",
+      contact: "@bad_url_3",
+      siteUrl: "localhost:3000",
+      consent: true,
+    });
+    assert.equal(badAuditUrlNoDot.status, 400);
+    const badAuditProblem = await intake.handle({
+      kind: "audit",
+      name: "Плохая проблема",
+      contact: "@bad_problem",
+      siteUrl: "example.ru",
+      problem: "nope",
+      consent: true,
+    });
+    assert.equal(badAuditProblem.status, 400);
+    assert.equal(telegram.requests.length, requestsBeforeNewKinds + 1);
+
+    const selectionResult = await intake.handle({
+      kind: "selection",
+      name: "Борис",
+      contact: "@selection_user",
+      sphere: "Кофейня",
+      siteTask: "leads",
+      hasSite: "none",
+      features: ["request-form", "online-payment", "request-form"],
+      budget: "20-40k",
+      timing: "month",
+      comment: "Нужен новый сайт для кофейни",
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(nowMs - 5000).toISOString(),
+    });
+    assert.equal(selectionResult.status, 200);
+    const selectionText = telegram.requests.at(-1).body.text;
+    assert.match(selectionText, /^Новая заявка · Бесплатный подбор решения\n/);
+    assert.match(selectionText, /Сфера деятельности: Кофейня\n/);
+    assert.match(selectionText, /Задача сайта: Получать больше заявок\n/);
+    assert.match(selectionText, /Есть сайт: Сайта пока нет\n/);
+    assert.match(selectionText, /Функционал: Форма заявки, Онлайн-оплата\n/);
+    assert.match(selectionText, /Бюджет: 20 000–40 000 ₽\n/);
+    assert.match(selectionText, /Сроки: В течение месяца\n/);
+    const selectionLead = await store.read((state) =>
+      state.leads.find((item) => item.name === "Борис"),
+    );
+    assert.ok(selectionLead);
+    assert.equal(selectionLead.kind, "selection");
+    assert.equal(selectionLead.taskLabel, "подбор сайта");
+    assert.deepEqual(selectionLead.details, [
+      { label: "Сфера деятельности", value: "Кофейня" },
+      { label: "Задача сайта", value: "Получать больше заявок" },
+      { label: "Есть сайт", value: "Сайта пока нет" },
+      { label: "Функционал", value: "Форма заявки, Онлайн-оплата" },
+      { label: "Бюджет", value: "20 000–40 000 ₽" },
+      { label: "Сроки", value: "В течение месяца" },
+    ]);
+
+    const selectionUnknown = await intake.handle({
+      kind: "selection",
+      name: "Галина",
+      contact: "@selection_user_2",
+      sphere: "Стоматология",
+      siteTask: "present",
+      hasSite: "existing",
+      siteUrl: "https://clinic.example",
+      features: ["unknown", "catalog"],
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(nowMs - 5000).toISOString(),
+    });
+    assert.equal(selectionUnknown.status, 200);
+    const selectionUnknownLead = await store.read((state) =>
+      state.leads.find((item) => item.name === "Галина"),
+    );
+    assert.ok(selectionUnknownLead);
+    assert.deepEqual(selectionUnknownLead.details, [
+      { label: "Сфера деятельности", value: "Стоматология" },
+      { label: "Задача сайта", value: "Рассказать об услугах и ценах" },
+      { label: "Есть сайт", value: "Сайт уже есть" },
+      { label: "Адрес сайта", value: "https://clinic.example/" },
+      { label: "Функционал", value: "Пока не знаю" },
+    ]);
+
+    const selectionMissingSphere = await intake.handle({
+      kind: "selection",
+      name: "Без сферы",
+      contact: "@selection_bad_1",
+      siteTask: "leads",
+      consent: true,
+    });
+    assert.equal(selectionMissingSphere.status, 400);
+    const selectionMissingTask = await intake.handle({
+      kind: "selection",
+      name: "Без задачи",
+      contact: "@selection_bad_2",
+      sphere: "Услуги",
+      consent: true,
+    });
+    assert.equal(selectionMissingTask.status, 400);
+    const selectionBadUrl = await intake.handle({
+      kind: "selection",
+      name: "Плохой сайт",
+      contact: "@selection_bad_3",
+      sphere: "Услуги",
+      siteTask: "leads",
+      siteUrl: "not a url",
+      consent: true,
+    });
+    assert.equal(selectionBadUrl.status, 400);
+    const selectionBadFeature = await intake.handle({
+      kind: "selection",
+      name: "Плохая функция",
+      contact: "@selection_bad_4",
+      sphere: "Услуги",
+      siteTask: "leads",
+      features: ["teleport"],
+      consent: true,
+    });
+    assert.equal(selectionBadFeature.status, 400);
+    const selectionLongSphere = await intake.handle({
+      kind: "selection",
+      name: "Длинная сфера",
+      contact: "@selection_bad_5",
+      sphere: "Т".repeat(201),
+      siteTask: "leads",
+      consent: true,
+    });
+    assert.equal(selectionLongSphere.status, 400);
+
+    const quizResult = await intake.handle({
+      kind: "quiz",
+      name: "Вера",
+      contact: "@quiz_user",
+      answers: {
+        sphere: "services",
+        presence: "social",
+        siteTask: "leads",
+        format: "landing",
+        features: ["request-form", "online-booking"],
+        timing: "asap",
+      },
+      budget: "up-to-20k",
+      consent: true,
+      idempotencyKey: randomUUID(),
+      formStartedAt: new Date(nowMs - 5000).toISOString(),
+    });
+    assert.equal(quizResult.status, 200);
+    const quizText = telegram.requests.at(-1).body.text;
+    assert.match(quizText, /^Новая заявка · Подбор по квизу\n/);
+    assert.match(quizText, /Сфера деятельности: Услуги \/ специалисты\n/);
+    assert.match(quizText, /Представлен в интернете: Только соцсети или Авито\n/);
+    assert.match(quizText, /Задача сайта: Получать больше заявок\n/);
+    assert.match(quizText, /Формат сайта: Лендинг\n/);
+    assert.match(quizText, /Функционал: Форма заявки, Онлайн-запись\n/);
+    assert.match(quizText, /Сроки запуска: Срочно, до 2 недель\n/);
+    assert.match(quizText, /Бюджет: До 20 000 ₽\n/);
+    const quizLead = await store.read((state) =>
+      state.leads.find((item) => item.name === "Вера"),
+    );
+    assert.ok(quizLead);
+    assert.equal(quizLead.kind, "quiz");
+    assert.equal(quizLead.kindLabel, "Подбор по квизу");
+    assert.equal(quizLead.taskLabel, "подбор сайта по квизу");
+    assert.deepEqual(quizLead.details, [
+      { label: "Сфера деятельности", value: "Услуги / специалисты" },
+      { label: "Представлен в интернете", value: "Только соцсети или Авито" },
+      { label: "Задача сайта", value: "Получать больше заявок" },
+      { label: "Формат сайта", value: "Лендинг" },
+      { label: "Функционал", value: "Форма заявки, Онлайн-запись" },
+      { label: "Сроки запуска", value: "Срочно, до 2 недель" },
+      { label: "Бюджет", value: "До 20 000 ₽" },
+    ]);
+
+    const quizMissingAnswer = await intake.handle({
+      kind: "quiz",
+      name: "Без ответа",
+      contact: "@quiz_bad_1",
+      answers: {
+        sphere: "services",
+        presence: "social",
+        siteTask: "leads",
+        format: "landing",
+        features: ["request-form"],
+      },
+      consent: true,
+    });
+    assert.equal(quizMissingAnswer.status, 400);
+    const quizEmptyFeatures = await intake.handle({
+      kind: "quiz",
+      name: "Пустые функции",
+      contact: "@quiz_bad_2",
+      answers: {
+        sphere: "services",
+        presence: "social",
+        siteTask: "leads",
+        format: "landing",
+        features: [],
+        timing: "asap",
+      },
+      consent: true,
+    });
+    assert.equal(quizEmptyFeatures.status, 400);
+    const quizBadAnswer = await intake.handle({
+      kind: "quiz",
+      name: "Плохой ответ",
+      contact: "@quiz_bad_3",
+      answers: {
+        sphere: "space",
+        presence: "social",
+        siteTask: "leads",
+        format: "landing",
+        features: ["request-form"],
+        timing: "asap",
+      },
+      consent: true,
+    });
+    assert.equal(quizBadAnswer.status, 400);
+    const quizBadBudget = await intake.handle({
+      kind: "quiz",
+      name: "Плохой бюджет",
+      contact: "@quiz_bad_4",
+      budget: "millions",
+      answers: {
+        sphere: "services",
+        presence: "social",
+        siteTask: "leads",
+        format: "landing",
+        features: ["request-form"],
+        timing: "asap",
+      },
+      consent: true,
+    });
+    assert.equal(quizBadBudget.status, 400);
+    const quizMissingConsent = await intake.handle({
+      kind: "quiz",
+      name: "Без согласия",
+      contact: "@quiz_bad_5",
+      answers: {
+        sphere: "services",
+        presence: "social",
+        siteTask: "leads",
+        format: "landing",
+        features: ["request-form"],
+        timing: "asap",
+      },
+      consent: false,
+    });
+    assert.equal(quizMissingConsent.status, 400);
+
+    const explicitSite = await intake.handle(
+      makePayload({
+        kind: "site",
+        name: "Явный вид",
+        contact: "@explicit_site_user",
+        comment: "Проверка явного вида site",
+      }),
+    );
+    assert.equal(explicitSite.status, 200);
+    assert.match(telegram.requests.at(-1).body.text, /^Новая заявка\n/);
+    const explicitSiteLead = await store.read((state) =>
+      state.leads.find((item) => item.name === "Явный вид"),
+    );
+    assert.ok(explicitSiteLead);
+    assert.equal(explicitSiteLead.kind, undefined);
+    assert.equal(explicitSiteLead.details, undefined);
+
     const logged = [...errors, ...warns].join("\n");
     assert.ok(!logged.includes("Иван"));
     assert.ok(!logged.includes("@ivan"));
@@ -400,6 +729,8 @@ async function main() {
     console.log("ok: used token returns no link and no extra message");
     console.log("ok: high spam silently dropped, medium marked, blocklist match dropped");
     console.log("ok: owner block button, input length limits and metadata hash without raw IP");
+    console.log("ok: audit, selection, quiz kinds validate, store details and format Telegram text");
+    console.log("ok: new kinds reject unknown kind, bad URL, options, missing fields and limits");
     console.log("lead-intake smoke: all checks passed");
   } finally {
     await telegram.close();

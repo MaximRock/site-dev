@@ -174,6 +174,74 @@ async function testExtendedSecurityMeta(root) {
   console.log("ok: extended securityMeta fields round-trip and old shapes remain valid");
 }
 
+async function testLeadKindFields(root) {
+  const file = path.join(root, "lead-kinds", "leads.json");
+  const store = createLeadStore({
+    path: file,
+    now: () => new Date(T0),
+    logger: quietLogger,
+  });
+  const details = [
+    { label: "Сайт", value: "https://example.ru/" },
+    { label: "Проблема", value: "Мало заявок с сайта" },
+  ];
+  await store.update((state) => {
+    state.leads.push(
+      makeLead(T0, {
+        id: "lead-audit",
+        code: "SL-AUD234",
+        task: "audit",
+        taskLabel: "разбор сайта",
+        kind: "audit",
+        kindLabel: "Бесплатный разбор сайта",
+        details,
+      }),
+    );
+  });
+
+  const reloaded = createLeadStore({
+    path: file,
+    now: () => new Date(T0),
+    logger: quietLogger,
+  });
+  const loaded = await reloaded.read((state) => state.leads[0]);
+  assert.equal(loaded.kind, "audit");
+  assert.equal(loaded.kindLabel, "Бесплатный разбор сайта");
+  assert.deepEqual(loaded.details, details);
+  console.log("ok: kind, kindLabel and details round-trip; legacy records remain valid");
+
+  const badDir = path.join(root, "lead-kinds-bad");
+  const badFile = path.join(badDir, "leads.json");
+  await fs.mkdir(badDir, { recursive: true });
+  await fs.writeFile(
+    badFile,
+    JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      updatedAt: null,
+      leads: [makeLead(T0, { id: "lead-bad", kind: "bogus" })],
+      routes: [],
+      drafts: [],
+      idempotency: [],
+      processedUpdates: [],
+      orphans: [],
+      rateLimits: [],
+      spamBlocks: [],
+    }),
+    { mode: 0o600 },
+  );
+  const badStore = createLeadStore({
+    path: badFile,
+    now: () => new Date(T0),
+    logger: quietLogger,
+  });
+  assert.equal(await badStore.read((state) => state.leads.length), 0);
+  const backups = (await fs.readdir(badDir)).filter((name) =>
+    name.startsWith("leads.json.corrupt-"),
+  );
+  assert.equal(backups.length, 1);
+  console.log("ok: invalid lead kind is quarantined on load");
+}
+
 async function testConcurrent(root) {
   const file = path.join(root, "concurrent", "leads.json");
   const store = createLeadStore({
@@ -710,6 +778,7 @@ async function main() {
   try {
     await testBasicAndReload(root);
     await testExtendedSecurityMeta(root);
+    await testLeadKindFields(root);
     await testConcurrent(root);
     await testCorruptJson(root);
     await testInvalidShape(root);

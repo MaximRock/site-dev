@@ -37,7 +37,7 @@ const T0 = Date.parse("2026-12-15T12:00:00.000Z");
 const BOT_TOKEN = "webhook-test-token";
 const OWNER_CHAT_ID = 9001;
 const WEBHOOK_SECRET = "webhook-secret-value";
-const FORM_URL = "https://style-logic.ru/#contacts";
+const FORM_URL = "https://style-logic.ru/#selection";
 const MINUTE = 60 * 1000;
 const iso = (ms) => new Date(ms).toISOString();
 

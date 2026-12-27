@@ -1,6 +1,24 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { leadTaskLabel } from "../data/lead.ts";
+import {
+  AUDIT_PROBLEM_OPTIONS,
+  BUDGET_OPTIONS,
+  HAS_SITE_OPTIONS,
+  LEAD_KIND_LABELS,
+  LEAD_KIND_TASK_LABELS,
+  QUIZ_QUESTIONS,
+  SITE_TASK_OPTIONS,
+  TIMING_OPTIONS,
+  featureLabels,
+  isLeadKind,
+  leadOptionLabel,
+  normalizeFeatureValues,
+  type LeadDetail,
+  type LeadKind,
+  type LeadOption,
+} from "../data/lead-forms.ts";
+import { normalizeSiteUrl } from "./lead-url.ts";
 import { RETENTION_MS } from "./lead-store.ts";
 import type { LeadRecord, LeadStore, OwnerDeliveryStatus } from "./lead-store.ts";
 import {
@@ -29,6 +47,9 @@ const MAX_NAME_LENGTH = 100;
 const MAX_CONTACT_LENGTH = 120;
 const MAX_COMMENT_LENGTH = 2000;
 const MAX_TASK_LENGTH = 64;
+const MAX_SPHERE_LENGTH = 200;
+const MAX_DETAIL_TOTAL_LENGTH = 1200;
+const MAX_OWNER_TEXT_LENGTH = 4096;
 const MAX_USER_AGENT_LENGTH = 300;
 const MAX_REFERER_LENGTH = 500;
 const TELEGRAM_API_DEFAULT_BASE = "https://api.telegram.org";
@@ -71,6 +92,9 @@ export interface LeadIntake {
 }
 
 interface IntakeInput {
+  kind: LeadKind;
+  kindLabel: string | null;
+  details: LeadDetail[];
   name: string;
   contact: string;
   task: string;
@@ -90,6 +114,9 @@ interface IntakeInput {
 
 interface OwnerMessageData {
   leadId: string;
+  kind: LeadKind;
+  kindLabel: string | null;
+  details: LeadDetail[];
   name: string;
   contact: string;
   taskLabel: string;
@@ -170,23 +197,206 @@ function generateLeadCode(existingCodes: Set<string>): string {
 }
 
 function buildOwnerText(data: OwnerMessageData): string {
-  const lines = [
-    "Новая заявка",
-    "",
-    `Задача: ${data.taskLabel}`,
-    `Имя: ${data.name}`,
-    `Контакт: ${data.contact}`,
-    `Комментарий: ${data.comment || "не указано"}`,
-    `Согласие: ${data.consent ? "да" : "нет"}`,
-    `Код заявки: ${data.code}`,
-  ];
+  let lines: string[];
+  if (data.kind === "site") {
+    lines = [
+      "Новая заявка",
+      "",
+      `Задача: ${data.taskLabel}`,
+      `Имя: ${data.name}`,
+      `Контакт: ${data.contact}`,
+      `Комментарий: ${data.comment || "не указано"}`,
+      `Согласие: ${data.consent ? "да" : "нет"}`,
+      `Код заявки: ${data.code}`,
+    ];
+  } else {
+    lines = [
+      data.kindLabel ? `Новая заявка · ${data.kindLabel}` : "Новая заявка",
+      "",
+    ];
+    for (const detail of data.details) {
+      lines.push(`${detail.label}: ${detail.value}`);
+    }
+    lines.push(
+      "",
+      `Имя: ${data.name}`,
+      `Контакт: ${data.contact}`,
+      `Комментарий: ${data.comment || "не указано"}`,
+      `Согласие: ${data.consent ? "да" : "нет"}`,
+      `Код заявки: ${data.code}`,
+    );
+  }
   if (data.possibleSpam) {
     lines.push("Возможный спам: да");
   }
   if (data.suspiciouslyFast) {
     lines.push("Подозрительно быстрая отправка: да");
   }
-  return lines.join("\n");
+  const text = lines.join("\n");
+  return text.length > MAX_OWNER_TEXT_LENGTH
+    ? text.slice(0, MAX_OWNER_TEXT_LENGTH)
+    : text;
+}
+
+interface ParsedKindFields {
+  kindLabel: string;
+  taskLabel: string;
+  details: LeadDetail[];
+}
+
+type ParseFieldsResult =
+  | { ok: true; fields: ParsedKindFields }
+  | { ok: false; message: string };
+
+function detailsTotalLength(details: readonly LeadDetail[]): number {
+  return details.reduce((total, item) => total + item.label.length + item.value.length, 0);
+}
+
+function finishFields(
+  kindLabel: string,
+  taskLabel: string,
+  details: LeadDetail[],
+): ParseFieldsResult {
+  if (detailsTotalLength(details) > MAX_DETAIL_TOTAL_LENGTH) {
+    return { ok: false, message: "Слишком длинное значение поля" };
+  }
+  return { ok: true, fields: { kindLabel, taskLabel, details } };
+}
+
+function requiredOptionLabel(
+  value: unknown,
+  options: readonly LeadOption[],
+): { ok: true; label: string } | { ok: false; message: string } {
+  if (value === undefined || value === null || value === "") {
+    return { ok: false, message: "Заполнены не все обязательные поля" };
+  }
+  const label = leadOptionLabel(options, value);
+  if (!label) return { ok: false, message: "Некорректный запрос" };
+  return { ok: true, label };
+}
+
+function optionalOptionLabel(
+  value: unknown,
+  options: readonly LeadOption[],
+): { ok: true; label: string | null } | { ok: false; message: string } {
+  if (value === undefined || value === null || value === "") {
+    return { ok: true, label: null };
+  }
+  const label = leadOptionLabel(options, value);
+  if (!label) return { ok: false, message: "Некорректный запрос" };
+  return { ok: true, label };
+}
+
+function parseAuditFields(payload: Record<string, unknown>): ParseFieldsResult {
+  const siteUrl = normalizeSiteUrl(payload.siteUrl);
+  if (!siteUrl.ok) return { ok: false, message: siteUrl.error };
+  const details: LeadDetail[] = [{ label: "Сайт", value: siteUrl.url }];
+  const problem = optionalOptionLabel(payload.problem, AUDIT_PROBLEM_OPTIONS);
+  if (!problem.ok) return problem;
+  if (problem.label) {
+    details.push({ label: "Проблема", value: problem.label });
+  }
+  return finishFields(
+    LEAD_KIND_LABELS.audit,
+    LEAD_KIND_TASK_LABELS.audit,
+    details,
+  );
+}
+
+function parseSelectionFields(payload: Record<string, unknown>): ParseFieldsResult {
+  if (typeof payload.sphere !== "string" || !payload.sphere.trim()) {
+    return { ok: false, message: "Заполнены не все обязательные поля" };
+  }
+  const sphere = payload.sphere.trim();
+  if (sphere.length > MAX_SPHERE_LENGTH) {
+    return { ok: false, message: "Слишком длинное значение поля" };
+  }
+  const siteTask = requiredOptionLabel(payload.siteTask, SITE_TASK_OPTIONS);
+  if (!siteTask.ok) return siteTask;
+
+  const details: LeadDetail[] = [
+    { label: "Сфера деятельности", value: sphere },
+    { label: "Задача сайта", value: siteTask.label },
+  ];
+
+  const hasSite = optionalOptionLabel(payload.hasSite, HAS_SITE_OPTIONS);
+  if (!hasSite.ok) return hasSite;
+  if (hasSite.label) details.push({ label: "Есть сайт", value: hasSite.label });
+
+  if (
+    payload.siteUrl !== undefined &&
+    payload.siteUrl !== null &&
+    !(typeof payload.siteUrl === "string" && payload.siteUrl.trim() === "")
+  ) {
+    const siteUrl = normalizeSiteUrl(payload.siteUrl);
+    if (!siteUrl.ok) return { ok: false, message: siteUrl.error };
+    details.push({ label: "Адрес сайта", value: siteUrl.url });
+  }
+
+  if (
+    payload.features !== undefined &&
+    payload.features !== null &&
+    !(Array.isArray(payload.features) && payload.features.length === 0)
+  ) {
+    if (!Array.isArray(payload.features)) {
+      return { ok: false, message: "Некорректный запрос" };
+    }
+    const features = normalizeFeatureValues(payload.features);
+    if (!features) return { ok: false, message: "Некорректный запрос" };
+    details.push({ label: "Функционал", value: featureLabels(features) });
+  }
+
+  const budget = optionalOptionLabel(payload.budget, BUDGET_OPTIONS);
+  if (!budget.ok) return budget;
+  if (budget.label) details.push({ label: "Бюджет", value: budget.label });
+
+  const timing = optionalOptionLabel(payload.timing, TIMING_OPTIONS);
+  if (!timing.ok) return timing;
+  if (timing.label) details.push({ label: "Сроки", value: timing.label });
+
+  return finishFields(
+    LEAD_KIND_LABELS.selection,
+    LEAD_KIND_TASK_LABELS.selection,
+    details,
+  );
+}
+
+function parseQuizFields(payload: Record<string, unknown>): ParseFieldsResult {
+  const answers = payload.answers;
+  if (!isRecord(answers)) {
+    return { ok: false, message: "Заполнены не все обязательные поля" };
+  }
+  const details: LeadDetail[] = [];
+  for (const question of QUIZ_QUESTIONS) {
+    const raw = answers[question.key];
+    if (question.multiple) {
+      if (raw === undefined || raw === null) {
+        return { ok: false, message: "Заполнены не все обязательные поля" };
+      }
+      if (!Array.isArray(raw)) return { ok: false, message: "Некорректный запрос" };
+      const normalized = normalizeFeatureValues(raw);
+      if (!normalized) {
+        return {
+          ok: false,
+          message:
+            raw.length === 0
+              ? "Заполнены не все обязательные поля"
+              : "Некорректный запрос",
+        };
+      }
+      details.push({ label: question.shortLabel, value: featureLabels(normalized) });
+      continue;
+    }
+    const option = requiredOptionLabel(raw, question.options);
+    if (!option.ok) return option;
+    details.push({ label: question.shortLabel, value: option.label });
+  }
+
+  const budget = optionalOptionLabel(payload.budget, BUDGET_OPTIONS);
+  if (!budget.ok) return budget;
+  if (budget.label) details.push({ label: "Бюджет", value: budget.label });
+
+  return finishFields(LEAD_KIND_LABELS.quiz, LEAD_KIND_TASK_LABELS.quiz, details);
 }
 
 function buildOwnerKeyboard(leadId: string) {
@@ -282,6 +492,9 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
   function leadToOwnerData(lead: LeadRecord): OwnerMessageData {
     return {
       leadId: lead.id,
+      kind: lead.kind ?? "site",
+      kindLabel: lead.kindLabel ?? null,
+      details: lead.details ?? [],
       name: lead.name,
       contact: lead.contact,
       taskLabel: lead.taskLabel,
@@ -367,6 +580,13 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
         contact: input.contact,
         task: input.task,
         taskLabel: input.taskLabel,
+        ...(input.kind !== "site"
+          ? {
+              kind: input.kind,
+              kindLabel: input.kindLabel ?? undefined,
+              details: input.details,
+            }
+          : {}),
         comment: input.comment,
         consent: input.consent,
         createdAt,
@@ -401,6 +621,9 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
 
     const sendResult = await sendOwnerMessage({
       leadId,
+      kind: input.kind,
+      kindLabel: input.kindLabel,
+      details: input.details,
       name: input.name,
       contact: input.contact,
       taskLabel: input.taskLabel,
@@ -540,19 +763,29 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
     }
 
     const requestNow = now();
+    const rawKind = payload.kind;
+    let kind: LeadKind = "site";
+    if (rawKind !== undefined) {
+      if (!isLeadKind(rawKind)) {
+        return {
+          status: 400,
+          body: { ok: false, message: "Некорректный запрос" },
+        };
+      }
+      kind = rawKind;
+    }
+
     const name = asText(payload.name).trim();
     const contact = asText(payload.contact).trim();
-    const task = asText(payload.task).trim();
     const comment = asText(payload.comment).trim();
-    const taskLabel = leadTaskLabel(task);
-    const resolvedTaskLabel = taskLabel ?? "не указана";
+    const legacyTask = kind === "site" ? asText(payload.task).trim() : "";
     const consent = payload.consent === true;
 
     if (
       name.length > MAX_NAME_LENGTH ||
       contact.length > MAX_CONTACT_LENGTH ||
       comment.length > MAX_COMMENT_LENGTH ||
-      task.length > MAX_TASK_LENGTH
+      (kind === "site" && legacyTask.length > MAX_TASK_LENGTH)
     ) {
       return {
         status: 400,
@@ -579,15 +812,49 @@ export function createLeadIntake(options: LeadIntakeOptions): LeadIntake {
       };
     }
 
+    let task = "";
+    let resolvedTaskLabel = "не указана";
+    let taskKnown = false;
+    let kindLabel: string | null = null;
+    let details: LeadDetail[] = [];
+
+    if (kind === "site") {
+      task = legacyTask;
+      const taskLabel = leadTaskLabel(task);
+      resolvedTaskLabel = taskLabel ?? "не указана";
+      taskKnown = taskLabel !== null;
+    } else {
+      const parsed =
+        kind === "audit"
+          ? parseAuditFields(payload)
+          : kind === "selection"
+            ? parseSelectionFields(payload)
+            : parseQuizFields(payload);
+      if (!parsed.ok) {
+        return {
+          status: 400,
+          body: { ok: false, message: parsed.message },
+        };
+      }
+      task = kind;
+      resolvedTaskLabel = parsed.fields.taskLabel;
+      taskKnown = true;
+      kindLabel = parsed.fields.kindLabel;
+      details = parsed.fields.details;
+    }
+
     const formMeta = parseFormStartedAt(payload[LEAD_FORM_STARTED_FIELD], requestNow);
     const requestIp = parseClientIp(context.ip);
 
     const input: IntakeInput = {
+      kind,
+      kindLabel,
+      details,
       name,
       contact,
       task,
       taskLabel: resolvedTaskLabel,
-      taskKnown: taskLabel !== null,
+      taskKnown,
       comment,
       consent,
       clientKey,

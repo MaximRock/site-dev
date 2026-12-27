@@ -8,6 +8,7 @@ import {
   type SpamLevel,
   type SpamReason,
 } from "./lead-anti-spam.ts";
+import { LEAD_KINDS, type LeadDetail, type LeadKind } from "../data/lead-forms.ts";
 
 export const SCHEMA_VERSION = 2 as const;
 const PREVIOUS_SCHEMA_VERSION = 1;
@@ -60,6 +61,9 @@ export interface LeadRecord {
   contact: string;
   task: string;
   taskLabel: string;
+  kind?: LeadKind;
+  kindLabel?: string;
+  details?: LeadDetail[];
   comment: string;
   consent: boolean;
   createdAt: string;
@@ -217,6 +221,11 @@ const SPAM_BLOCK_KINDS: ReadonlySet<string> = new Set<SpamBlockKind>([
   "comment",
 ]);
 
+const LEAD_KIND_SET: ReadonlySet<string> = new Set(LEAD_KINDS);
+const MAX_DETAILS_PER_LEAD = 12;
+const MAX_DETAIL_LABEL_LENGTH = 100;
+const MAX_DETAIL_VALUE_LENGTH = 500;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -291,6 +300,17 @@ function isSecurityMeta(value: unknown): value is SecurityMeta {
   return true;
 }
 
+function isLeadDetail(value: unknown): value is LeadDetail {
+  return (
+    isRecord(value) &&
+    isString(value.label) &&
+    value.label.length > 0 &&
+    value.label.length <= MAX_DETAIL_LABEL_LENGTH &&
+    isString(value.value) &&
+    value.value.length <= MAX_DETAIL_VALUE_LENGTH
+  );
+}
+
 function isLeadRecord(value: unknown): value is LeadRecord {
   if (!isRecord(value)) return false;
   return (
@@ -300,6 +320,16 @@ function isLeadRecord(value: unknown): value is LeadRecord {
     isString(value.contact) &&
     isString(value.task) &&
     isString(value.taskLabel) &&
+    (value.kind === undefined ||
+      (isString(value.kind) && LEAD_KIND_SET.has(value.kind))) &&
+    (value.kindLabel === undefined ||
+      (isString(value.kindLabel) &&
+        value.kindLabel.length > 0 &&
+        value.kindLabel.length <= MAX_DETAIL_LABEL_LENGTH)) &&
+    (value.details === undefined ||
+      (Array.isArray(value.details) &&
+        value.details.length <= MAX_DETAILS_PER_LEAD &&
+        value.details.every(isLeadDetail))) &&
     isString(value.comment) &&
     isBoolean(value.consent) &&
     isTimestamp(value.createdAt) &&
