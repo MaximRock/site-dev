@@ -2,6 +2,7 @@
 import { Image, Picture } from "astro:assets";
 import { CASES } from "../data/site.js";
 import { caseImage } from "../data/caseImages.js";
+import GiftNote from "./GiftNote.astro";
 
 const bakery = CASES.find((item) => item.slug === "pekarnya") ?? CASES[0];
 const school =
@@ -29,16 +30,17 @@ const phoneImage = caseImage(school.mobile[0]);
       </p>
 
       <div class="hero__actions hero-anim" style="animation-delay: var(--motion-base)">
-        <a href="#contacts" class="btn btn-primary">Получить бесплатный разбор</a>
-        <a href="#cases" class="hero__link">
-          Смотреть кейсы
-          <span aria-hidden="true">→</span>
-        </a>
+        <a href="#audit" class="btn btn-primary">Разобрать мой сайт</a>
+        <a href="#selection" class="btn btn-ghost">Подобрать сайт для бизнеса</a>
       </div>
 
       <p class="hero__note hero-anim" style="animation-delay: 220ms">
         30 минут, без обязательств
       </p>
+
+      <div class="hero__gift hero-anim" style="animation-delay: 240ms">
+        <GiftNote />
+      </div>
 
       <ul
         class="hero__proof hero-anim"
@@ -152,41 +154,14 @@ const phoneImage = caseImage(school.mobile[0]);
     margin-top: 2rem;
   }
 
-  .hero__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    border-bottom: 1px solid var(--color-line);
-    color: var(--color-heading);
-    font-family: var(--font-display);
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition:
-      color var(--motion-fast) ease,
-      border-color var(--motion-fast) ease;
-  }
-
-  .hero__link span {
-    transition: transform var(--motion-fast) ease;
-  }
-
-  .hero__link:hover,
-  .hero__link:focus-visible {
-    color: var(--color-accent-link);
-    border-color: var(--color-brand);
-  }
-
-  .hero__link:hover span,
-  .hero__link:focus-visible span {
-    transform: translateX(3px);
-  }
-
   .hero__note {
     margin-top: 0.75rem;
     color: var(--color-muted);
     font-size: 0.875rem;
+  }
+
+  .hero__gift {
+    margin-top: 1.25rem;
   }
 
   .hero__proof {

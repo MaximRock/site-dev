@@ -1,12 +1,19 @@
 ---
 import { CONTACTS } from "../data/site.js";
 import Form from "./Form.astro";
+import Icon from "./Icon.astro";
+
+interface Props {
+  showForm?: boolean;
+}
+
+const { showForm = true } = Astro.props;
 ---
 
 <section id="contacts" class="section-spacing">
   <div class="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
     <div>
-      <p class="eyebrow mb-4">Следующий шаг</p>
+      <p class="eyebrow mb-4">{showForm ? "Следующий шаг" : "Контакты"}</p>
       <h2 class="text-3xl sm:text-4xl">
         Давайте разберёмся, какой сайт действительно нужен вашему бизнесу
       </h2>
@@ -21,28 +28,109 @@ import Form from "./Form.astro";
         <li class="chip">Без сложных терминов</li>
       </ul>
 
-      <div class="card mt-8 p-5 sm:p-6">
-        <p class="font-display font-bold text-heading">Не готовы оставлять заявку?</p>
-        <p class="mt-1 text-sm text-muted">
-          Напишите напрямую, ответим на вопросы и подскажем, с чего начать.
-        </p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <a
-            href={CONTACTS.telegramBot}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-ghost btn-sm"
-            data-goal="final_telegram"
-          >
-            Написать в Telegram
-          </a>
-          <a href={CONTACTS.phoneUrl} class="btn btn-ghost btn-sm" data-goal="phone_click">
-            {CONTACTS.phone}
-          </a>
-        </div>
-      </div>
+      {
+        showForm && (
+          <div class="card mt-8 p-5 sm:p-6">
+            <p class="font-display font-bold text-heading">Не готовы оставлять заявку?</p>
+            <p class="mt-1 text-sm text-muted">
+              Напишите напрямую, ответим на вопросы и подскажем, с чего начать.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a
+                href={CONTACTS.telegramBot}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-ghost btn-sm"
+                data-goal="final_telegram"
+              >
+                Написать в Telegram
+              </a>
+              <a href={CONTACTS.phoneUrl} class="btn btn-ghost btn-sm" data-goal="phone_click">
+                {CONTACTS.phone}
+              </a>
+            </div>
+          </div>
+        )
+      }
     </div>
 
-    <Form />
+    {
+      showForm ? (
+        <Form />
+      ) : (
+        <div class="card p-6 sm:p-8">
+          <p class="eyebrow">Связаться напрямую</p>
+          <h3 class="mt-2 text-2xl">Напишите нам удобным способом</h3>
+          <p class="mt-3 text-muted">
+            Ответим на вопросы и подскажем, с чего начать. Обычно отвечаем в течение
+            рабочего дня.
+          </p>
+
+          <ul class="mt-6 flex flex-col gap-3">
+            <li>
+              <a
+                href={CONTACTS.phoneUrl}
+                class="flex min-h-11 items-center gap-3 font-display font-bold text-heading transition hover:text-accent-link"
+                data-goal="phone_click"
+              >
+                <Icon name="phone" size={20} class="text-accent" />
+                {CONTACTS.phone}
+              </a>
+            </li>
+            <li>
+              <a
+                href={CONTACTS.telegram}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex min-h-11 items-center gap-3 text-body transition hover:text-accent-link"
+                data-goal="telegram_click"
+              >
+                <Icon name="telegram" size={20} class="text-accent" />
+                Telegram
+              </a>
+            </li>
+            <li>
+              <a
+                href={CONTACTS.whatsapp}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex min-h-11 items-center gap-3 text-body transition hover:text-accent-link"
+                data-goal="whatsapp_click"
+              >
+                <Icon name="whatsapp" size={20} class="text-accent" />
+                WhatsApp
+              </a>
+            </li>
+            <li>
+              <a
+                href={CONTACTS.max}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex min-h-11 items-center gap-3 text-body transition hover:text-accent-link"
+                data-goal="max_click"
+              >
+                <Icon name="max" size={20} class="text-accent" />
+                MAX
+              </a>
+            </li>
+            <li>
+              <a
+                href={CONTACTS.emailUrl}
+                class="flex min-h-11 items-center gap-3 text-body transition hover:text-accent-link"
+                data-goal="email_click"
+              >
+                <Icon name="mail" size={20} class="text-accent" />
+                {CONTACTS.email}
+              </a>
+            </li>
+          </ul>
+
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a href="#audit" class="btn btn-primary">Разобрать мой сайт</a>
+            <a href="#selection" class="btn btn-ghost">Подобрать сайт</a>
+          </div>
+        </div>
+      )
+    }
   </div>
 </section>
