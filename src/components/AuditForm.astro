@@ -1,0 +1,424 @@
+---
+import { AUDIT_PROBLEM_OPTIONS } from "../data/lead-forms";
+import { CONTACTS } from "../data/site.js";
+import Icon from "./Icon.astro";
+
+const checks = [
+  "Первое впечатление и понятность предложения",
+  "Структура и удобство навигации",
+  "Визуальная подача и доверие",
+  "Мобильная версия",
+  "Призывы к действию и формы заявок",
+  "Базовые технические и SEO-моменты",
+];
+---
+
+<section id="audit" class="section-spacing bg-section" aria-labelledby="audit-title">
+  <div class="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+    <div>
+      <p class="eyebrow mb-4">Бесплатный разбор</p>
+      <h2 id="audit-title" class="text-3xl sm:text-4xl">Бесплатный разбор сайта</h2>
+      <p class="mt-4 max-w-prose text-muted">
+        Есть сайт, но мало заявок? Посмотрим, что мешает, и подскажем, что исправить
+        в первую очередь.
+      </p>
+
+      <ul class="mt-6 flex flex-wrap gap-2">
+        <li class="chip">Бесплатно</li>
+        <li class="chip">Без обязательств</li>
+        <li class="chip">Ответ в течение рабочего дня</li>
+      </ul>
+
+      <div class="card mt-8 p-5 sm:p-6">
+        <p class="eyebrow">Что проверим</p>
+        <ul class="mt-4 flex flex-col gap-2.5">
+          {
+            checks.map((item) => (
+              <li class="flex items-start gap-3 text-sm text-body">
+                <Icon name="check" size={18} class="mt-0.5 shrink-0 text-accent" />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <form
+      id="audit-form"
+      class="card p-6 sm:p-8"
+      novalidate
+      aria-describedby="audit-form-status"
+    >
+      <div class="sr-only" aria-hidden="true">
+        <label for="audit-website">Сайт</label>
+        <input
+          id="audit-website"
+          name="website"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+      <input type="hidden" name="formStartedAt" value="" />
+      <input type="hidden" name="idempotencyKey" value="" />
+
+      <div>
+        <label for="audit-site" class="field-label">
+          Адрес сайта <span class="text-accent-link" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="audit-site"
+          name="siteUrl"
+          type="text"
+          inputmode="url"
+          placeholder="example.ru"
+          class="field"
+          autocomplete="url"
+          aria-required="true"
+          aria-describedby="audit-site-error"
+        />
+        <p
+          id="audit-site-error"
+          class="mt-1.5 hidden text-sm text-error"
+          data-field-error="siteUrl"
+        ></p>
+      </div>
+
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="audit-name" class="field-label">
+            Как к вам обращаться? <span class="text-accent-link" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="audit-name"
+            name="name"
+            type="text"
+            placeholder="Ваше имя"
+            class="field"
+            autocomplete="name"
+            aria-required="true"
+            aria-describedby="audit-name-error"
+          />
+          <p
+            id="audit-name-error"
+            class="mt-1.5 hidden text-sm text-error"
+            data-field-error="name"
+          ></p>
+        </div>
+
+        <div>
+          <label for="audit-contact" class="field-label">
+            Телефон или Telegram <span class="text-accent-link" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="audit-contact"
+            name="contact"
+            type="text"
+            placeholder="+7 ... / @username"
+            class="field"
+            autocomplete="tel"
+            aria-required="true"
+            aria-describedby="audit-contact-error"
+          />
+          <p
+            id="audit-contact-error"
+            class="mt-1.5 hidden text-sm text-error"
+            data-field-error="contact"
+          ></p>
+        </div>
+      </div>
+
+      <fieldset class="mt-5 min-w-0" data-problem-group>
+        <legend class="field-label">
+          Что вас беспокоит на сайте?{" "}
+          <span class="font-normal text-muted">(необязательно)</span>
+        </legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {
+            AUDIT_PROBLEM_OPTIONS.map((option) => (
+              <label class="task-option" for={`audit-problem-${option.value}`}>
+                <input
+                  id={`audit-problem-${option.value}`}
+                  name="problem"
+                  type="radio"
+                  value={option.value}
+                  class="sr-only"
+                />
+                <span class="task-option__dot" aria-hidden="true" />
+                <span class="task-option__label">{option.label}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <div class="mt-5">
+        <label for="audit-comment" class="field-label">
+          Комментарий <span class="font-normal text-muted">(необязательно)</span>
+        </label>
+        <textarea
+          id="audit-comment"
+          name="comment"
+          rows={3}
+          maxlength={2000}
+          placeholder="Коротко о задаче или пожеланиях"
+          class="field h-auto min-h-28"
+          aria-describedby="audit-comment-error"
+        ></textarea>
+        <p
+          id="audit-comment-error"
+          class="mt-1.5 hidden text-sm text-error"
+          data-field-error="comment"
+        ></p>
+      </div>
+
+      <div class="mt-5 flex items-start gap-3">
+        <input
+          id="audit-consent"
+          name="consent"
+          type="checkbox"
+          class="mt-1 h-5 w-5 shrink-0 accent-brand"
+          aria-required="true"
+          aria-describedby="audit-consent-error"
+        />
+        <label for="audit-consent" class="text-sm text-muted">
+          Я согласен на обработку персональных данных. Подробнее в{" "}
+          <a
+            href="/privacy/"
+            target="_blank"
+            rel="noopener"
+            class="text-accent-link underline underline-offset-2 hover:text-accent2"
+          >
+            политике обработки персональных данных
+          </a>
+          .
+        </label>
+      </div>
+      <p
+        id="audit-consent-error"
+        class="mt-1.5 hidden text-sm text-error"
+        data-field-error="consent"
+      ></p>
+
+      <button id="audit-submit" type="submit" class="btn btn-primary mt-6 w-full">
+        Разобрать мой сайт
+      </button>
+
+      <p class="mt-4 text-center text-sm text-muted">
+        Или напишите напрямую в{" "}
+        <a
+          href={CONTACTS.telegramBot}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-accent-link underline underline-offset-2 hover:text-accent2"
+          data-goal="form_telegram"
+        >
+          Telegram
+        </a>
+        .
+      </p>
+
+      <p
+        id="audit-form-status"
+        role="status"
+        aria-live="polite"
+        data-telegram={CONTACTS.telegramBot}
+        class="mt-4 hidden rounded-xl px-4 py-3 text-center text-sm font-medium"
+      ></p>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { normalizeSiteUrl } from "../lib/lead-url";
+  import {
+    createIdempotencyKey,
+    redirectToThankYou,
+    submitLead,
+    trackGoal,
+  } from "../scripts/lead-client";
+
+  const SUBMIT_LABEL = "Разобрать мой сайт";
+  const form = document.getElementById("audit-form") as HTMLFormElement | null;
+  const status = document.getElementById("audit-form-status") as HTMLElement | null;
+  const submitBtn = document.getElementById("audit-submit") as HTMLButtonElement | null;
+  const consentEl = document.getElementById("audit-consent") as HTMLInputElement | null;
+  const formStartedAtInput = form?.querySelector<HTMLInputElement>('input[name="formStartedAt"]');
+  const idempotencyInput = form?.querySelector<HTMLInputElement>('input[name="idempotencyKey"]');
+  let formStarted = false;
+
+  function resetMeta() {
+    if (formStartedAtInput) formStartedAtInput.value = new Date().toISOString();
+    if (idempotencyInput) idempotencyInput.value = createIdempotencyKey();
+  }
+  resetMeta();
+
+  function setStatus(message: string, kind: "success" | "error", withTelegram = false) {
+    if (!status) return;
+    const statusClasses =
+      kind === "success" ? ["bg-card", "text-success"] : ["bg-card", "text-error"];
+    status.classList.remove("hidden", ...statusClasses);
+    if (!message) {
+      status.classList.add("hidden");
+      status.textContent = "";
+      return;
+    }
+    status.classList.add(...statusClasses);
+    const telegramUrl = status.dataset.telegram;
+    if (withTelegram && kind === "error" && telegramUrl) {
+      status.innerHTML = `${message} <a href="${telegramUrl}" target="_blank" rel="noopener noreferrer" class="font-semibold underline underline-offset-2">Написать в Telegram</a>`;
+    } else {
+      status.textContent = message;
+    }
+  }
+
+  function clearErrors() {
+    form?.querySelectorAll<HTMLElement>(".field-error").forEach((el) => el.classList.remove("field-error"));
+    form?.querySelectorAll<HTMLElement>("[data-field-error]").forEach((el) => {
+      el.textContent = "";
+      el.classList.add("hidden");
+    });
+    form?.querySelectorAll<HTMLElement>("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+  }
+
+  function clearFieldError(field: string) {
+    const errEl = form?.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+    }
+    const fieldEl = form?.querySelector<HTMLElement>(`[name="${field}"]`);
+    fieldEl?.classList.remove("field-error");
+    fieldEl?.removeAttribute("aria-invalid");
+  }
+
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    resetMeta();
+    formStarted = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = SUBMIT_LABEL;
+    }
+    form?.removeAttribute("aria-busy");
+    setStatus("", "success");
+  });
+
+  form?.addEventListener("focusin", (event) => {
+    if (formStarted) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    formStarted = true;
+    trackGoal("form_start");
+  });
+
+  form?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((el) => {
+    const eventName = el.type === "radio" || el.type === "checkbox" ? "change" : "input";
+    el.addEventListener(eventName, () => {
+      if (el.name === "problem") return;
+      clearFieldError(el.name);
+    });
+  });
+
+  form?.querySelectorAll<HTMLInputElement>('input[name="problem"]').forEach((el) => {
+    el.addEventListener("change", () => {
+      form?.querySelectorAll<HTMLElement>("[data-problem-group] [aria-invalid]").forEach((item) =>
+        item.removeAttribute("aria-invalid"),
+      );
+    });
+  });
+
+  consentEl?.addEventListener("change", () => clearFieldError("consent"));
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form) return;
+
+    const data = new FormData(form);
+    const rawUrl = String(data.get("siteUrl") ?? "").trim();
+    const name = String(data.get("name") ?? "").trim();
+    const contact = String(data.get("contact") ?? "").trim();
+    const problem = String(data.get("problem") ?? "").trim();
+    const comment = String(data.get("comment") ?? "").trim();
+    const consent = data.get("consent") === "on";
+    const website = String(data.get("website") ?? "").trim();
+    const formStartedAt = String(data.get("formStartedAt") ?? "").trim();
+    const idempotencyKey = String(data.get("idempotencyKey") ?? "").trim();
+
+    clearErrors();
+    const errors: Record<string, string> = {};
+    let siteUrl = "";
+    const urlResult = normalizeSiteUrl(rawUrl);
+    if (!urlResult.ok) errors.siteUrl = urlResult.error;
+    else siteUrl = urlResult.url;
+
+    if (!name) errors.name = "Введите имя";
+    if (!contact) errors.contact = "Укажите телефон или Telegram";
+    else if (contact.length < 6) errors.contact = "Контакт слишком короткий";
+    if (!consent) errors.consent = "Нужно согласие на обработку данных";
+
+    let firstError: HTMLElement | null = null;
+    for (const [field, message] of Object.entries(errors)) {
+      const errEl = form.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+      if (errEl) {
+        errEl.textContent = message;
+        errEl.classList.remove("hidden");
+      }
+      const fieldEl =
+        field === "consent"
+          ? consentEl
+          : form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${field}"]`);
+      if (fieldEl) {
+        fieldEl.classList.add("field-error");
+        fieldEl.setAttribute("aria-invalid", "true");
+        if (!firstError) firstError = fieldEl;
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      firstError?.focus();
+      setStatus("Проверьте выделенные поля", "error");
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Отправляем...";
+    }
+    form.setAttribute("aria-busy", "true");
+    setStatus("", "success");
+
+    try {
+      const result = await submitLead({
+        kind: "audit",
+        siteUrl,
+        name,
+        contact,
+        problem,
+        comment,
+        consent,
+        website,
+        formStartedAt,
+        idempotencyKey,
+      });
+      if (!result.ok) throw new Error(result.message || "lead rejected");
+      trackGoal("form_submit");
+      trackGoal("audit_submit");
+      redirectToThankYou("/spasibo/razbor/", result.telegramStartUrl);
+    } catch (err) {
+      console.error("[audit-form]", err);
+      setStatus(
+        "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам напрямую в Telegram.",
+        "error",
+        true,
+      );
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = SUBMIT_LABEL;
+      }
+    } finally {
+      form.removeAttribute("aria-busy");
+    }
+  });
+</script>
