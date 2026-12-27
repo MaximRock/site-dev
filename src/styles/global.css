@@ -417,25 +417,6 @@ html {
     border-color: var(--color-error);
   }
 
-  .option {
-    @apply w-full border border-edge px-5 py-4 text-left font-display text-base font-semibold text-body;
-    border-radius: var(--radius-control);
-    background-color: var(--color-wash);
-    transition:
-      border-color var(--motion-fast) ease,
-      background-color var(--motion-fast) ease,
-      color var(--motion-fast) ease;
-  }
-  .option:hover {
-    color: var(--color-heading);
-    border-color: color-mix(in srgb, var(--color-heading) 40%, var(--color-edge));
-  }
-  .option[aria-pressed="true"] {
-    color: var(--color-heading);
-    border-color: var(--color-accent);
-    background-color: color-mix(in srgb, var(--color-accent) 10%, transparent);
-  }
-
   .task-option {
     @apply flex w-full cursor-pointer items-center gap-3 border border-edge px-4 py-3 text-left font-display text-base font-semibold text-body;
     min-height: var(--control-height);
@@ -494,6 +475,24 @@ html {
   }
   .task-option__label {
     min-width: 0;
+  }
+  .task-option__box {
+    @apply inline-flex h-5 w-5 shrink-0 items-center justify-center border border-edge;
+    border-radius: var(--radius-control);
+    background-color: var(--color-card);
+    color: transparent;
+    transition:
+      border-color var(--motion-fast) ease,
+      background-color var(--motion-fast) ease,
+      color var(--motion-fast) ease;
+  }
+  .task-option:has(input:checked) .task-option__box {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
+    color: var(--color-on-primary);
+  }
+  .task-option:has(input:disabled) .task-option__box {
+    opacity: 0.55;
   }
 
   .mockup {
@@ -640,6 +639,100 @@ html {
   .gift-terms__legal {
     @apply mt-4 max-w-prose text-xs;
     color: var(--color-muted);
+  }
+
+  /* ---------- Квиз ---------- */
+
+  .quiz-shell {
+    background: var(--color-card);
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+  }
+  .quiz-head {
+    @apply p-6 sm:p-10;
+    background: var(--color-accent);
+    color: var(--color-on-primary);
+  }
+  .quiz-head__eyebrow {
+    @apply mb-4 font-display text-xs font-semibold uppercase;
+    letter-spacing: 0.16em;
+    color: var(--color-on-primary);
+  }
+  .quiz-head__title {
+    @apply text-3xl sm:text-4xl;
+    color: var(--color-on-primary);
+    font-weight: 600;
+  }
+  .quiz-head__lead {
+    @apply mt-4 max-w-prose text-base sm:text-lg;
+    color: var(--color-on-primary);
+  }
+  .quiz-head__gift {
+    @apply mt-4 flex items-center gap-2 font-display text-sm font-semibold;
+    color: var(--color-on-primary);
+  }
+  .quiz-body {
+    @apply p-6 sm:p-10;
+  }
+  .quiz-progress {
+    @apply mb-6;
+  }
+  .quiz-progress__label {
+    @apply mb-2 font-display text-xs font-semibold uppercase;
+    letter-spacing: 0.16em;
+    color: var(--color-muted);
+  }
+  .quiz-progress__track {
+    height: 0.375rem;
+    background: var(--color-wash);
+    border-radius: var(--radius-chip);
+    overflow: hidden;
+  }
+  .quiz-progress__bar {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--color-accent);
+    border-radius: var(--radius-chip);
+    transition: width var(--motion-base) ease;
+  }
+  .quiz-step {
+    @apply min-w-0;
+  }
+  .quiz-step[hidden] {
+    display: none;
+  }
+  .quiz-question {
+    @apply text-xl font-semibold sm:text-2xl;
+    color: var(--color-heading);
+    padding: 0;
+    margin: 0;
+  }
+  .quiz-question:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-heading);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: var(--radius-control);
+  }
+  .quiz-hint {
+    @apply mt-2 text-sm;
+    color: var(--color-muted);
+  }
+  .quiz-options {
+    @apply mt-5 grid gap-2 sm:grid-cols-2;
+  }
+  .quiz-nav {
+    @apply mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between;
+  }
+  .quiz-nav .btn {
+    @apply w-full sm:w-auto;
+  }
+  .quiz-nav #quiz-next,
+  .quiz-nav #quiz-submit {
+    @apply sm:ml-auto;
+  }
+  .quiz-nav .btn[hidden] {
+    display: none;
   }
 }
 

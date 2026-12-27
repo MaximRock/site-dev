@@ -7,6 +7,8 @@ import Process from "../components/Process.astro";
 import Advantages from "../components/Advantages.astro";
 import Mistakes from "../components/Mistakes.astro";
 import AuditForm from "../components/AuditForm.astro";
+import SelectionForm from "../components/SelectionForm.astro";
+import Quiz from "../components/Quiz.astro";
 import NewYearGift from "../components/NewYearGift.astro";
 import Faq from "../components/Faq.astro";
 import FinalCta from "../components/FinalCta.astro";
@@ -28,11 +30,13 @@ const jsonLd = buildServiceSchema(site);
   <Hero />
   <Cases />
   <Services />
+  <Quiz />
   <NewYearGift />
   <Process />
   <Advantages />
   <Mistakes />
   <AuditForm />
+  <SelectionForm />
   <Faq />
   <FinalCta />
 </Layout>

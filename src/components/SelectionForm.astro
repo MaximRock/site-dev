@@ -1,0 +1,622 @@
+---
+import {
+  BUDGET_OPTIONS,
+  FEATURE_OPTIONS,
+  FEATURE_UNKNOWN_VALUE,
+  HAS_SITE_OPTIONS,
+  SITE_TASK_OPTIONS,
+  TIMING_OPTIONS,
+} from "../data/lead-forms";
+import { CONTACTS } from "../data/site.js";
+import GiftNote from "./GiftNote.astro";
+import Icon from "./Icon.astro";
+
+const benefits = [
+  "Анализ ваших потребностей",
+  "Рекомендации по структуре сайта",
+  "Три варианта реализации",
+  "Сравнение возможностей и стоимости",
+  "Рекомендацию, какой вариант подходит именно вам",
+];
+---
+
+<section id="selection" class="section-spacing" aria-labelledby="selection-title">
+  <div class="container-x grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+    <div>
+      <p class="eyebrow mb-4">Бесплатный подбор</p>
+      <h2 id="selection-title" class="text-3xl sm:text-4xl">
+        Какой сайт нужен именно вашему бизнесу?
+      </h2>
+      <p class="mt-4 max-w-prose text-muted">
+        Расскажите о своём деле. Мы изучим ваши задачи и подготовим три варианта решения —
+        от необходимого минимума до расширенного проекта.
+      </p>
+
+      <ul class="mt-6 flex flex-wrap gap-2">
+        <li class="chip">Бесплатно</li>
+        <li class="chip">Три варианта</li>
+        <li class="chip">Без обязательств</li>
+      </ul>
+
+      <div class="card mt-8 p-5 sm:p-6">
+        <p class="eyebrow">Что вы получите</p>
+        <ul class="mt-4 flex flex-col gap-2.5">
+          {
+            benefits.map((item) => (
+              <li class="flex items-start gap-3 text-sm text-body">
+                <Icon name="check" size={18} class="mt-0.5 shrink-0 text-accent" />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+
+    <form
+      id="selection-form"
+      class="card p-6 sm:p-8"
+      novalidate
+      aria-describedby="selection-form-status"
+    >
+      <div class="sr-only" aria-hidden="true">
+        <label for="selection-website">Сайт</label>
+        <input
+          id="selection-website"
+          name="website"
+          type="text"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+      <input type="hidden" name="formStartedAt" value="" />
+      <input type="hidden" name="idempotencyKey" value="" />
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label for="selection-name" class="field-label">
+            Ваше имя <span class="text-accent-link" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="selection-name"
+            name="name"
+            type="text"
+            placeholder="Как к вам обращаться?"
+            class="field"
+            autocomplete="name"
+            aria-required="true"
+            aria-describedby="selection-name-error"
+          />
+          <p
+            id="selection-name-error"
+            class="mt-1.5 hidden text-sm text-error"
+            data-field-error="name"
+          ></p>
+        </div>
+
+        <div>
+          <label for="selection-contact" class="field-label">
+            Телефон или Telegram <span class="text-accent-link" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="selection-contact"
+            name="contact"
+            type="text"
+            placeholder="+7 ... / @username"
+            class="field"
+            autocomplete="tel"
+            aria-required="true"
+            aria-describedby="selection-contact-error"
+          />
+          <p
+            id="selection-contact-error"
+            class="mt-1.5 hidden text-sm text-error"
+            data-field-error="contact"
+          ></p>
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <label for="selection-sphere" class="field-label">
+          Сфера деятельности <span class="text-accent-link" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="selection-sphere"
+          name="sphere"
+          type="text"
+          maxlength={200}
+          placeholder="Например: кофейня, стоматология, онлайн-курсы"
+          class="field"
+          autocomplete="organization"
+          aria-required="true"
+          aria-describedby="selection-sphere-error"
+        />
+        <p
+          id="selection-sphere-error"
+          class="mt-1.5 hidden text-sm text-error"
+          data-field-error="sphere"
+        ></p>
+      </div>
+
+      <fieldset
+        class="mt-5 min-w-0"
+        data-site-task-group
+        aria-describedby="selection-siteTask-error"
+      >
+        <legend class="field-label">
+          Какая задача стоит перед сайтом?{" "}
+          <span class="text-accent-link" aria-hidden="true">*</span>
+        </legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {
+            SITE_TASK_OPTIONS.map((option) => (
+              <label
+                class:list={[
+                  "task-option",
+                  option.value === "other" && "sm:col-span-2",
+                ]}
+                for={`selection-task-${option.value}`}
+              >
+                <input
+                  id={`selection-task-${option.value}`}
+                  name="siteTask"
+                  type="radio"
+                  value={option.value}
+                  class="sr-only"
+                  required={option.value === SITE_TASK_OPTIONS[0].value}
+                />
+                <span class="task-option__dot" aria-hidden="true" />
+                <span class="task-option__label">{option.label}</span>
+              </label>
+            ))
+          }
+        </div>
+        <p
+          id="selection-siteTask-error"
+          class="mt-1.5 hidden text-sm text-error"
+          data-field-error="siteTask"
+        ></p>
+      </fieldset>
+
+      <fieldset class="mt-5 min-w-0">
+        <legend class="field-label">
+          Есть ли уже сайт? <span class="font-normal text-muted">(необязательно)</span>
+        </legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {
+            HAS_SITE_OPTIONS.map((option) => (
+              <label class="task-option" for={`selection-has-site-${option.value}`}>
+                <input
+                  id={`selection-has-site-${option.value}`}
+                  name="hasSite"
+                  type="radio"
+                  value={option.value}
+                  class="sr-only"
+                />
+                <span class="task-option__dot" aria-hidden="true" />
+                <span class="task-option__label">{option.label}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <div class="mt-5">
+        <label for="selection-site-url" class="field-label">
+          Адрес сайта <span class="font-normal text-muted">(если есть)</span>
+        </label>
+        <input
+          id="selection-site-url"
+          name="siteUrl"
+          type="text"
+          inputmode="url"
+          placeholder="example.ru"
+          class="field"
+          autocomplete="url"
+          aria-describedby="selection-siteUrl-error"
+        />
+        <p
+          id="selection-siteUrl-error"
+          class="mt-1.5 hidden text-sm text-error"
+          data-field-error="siteUrl"
+        ></p>
+      </div>
+
+      <fieldset class="mt-5 min-w-0">
+        <legend class="field-label">
+          Какой функционал нужен?{" "}
+          <span class="font-normal text-muted">(необязательно, можно несколько)</span>
+        </legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {
+            FEATURE_OPTIONS.map((option) => (
+              <label
+                class:list={[
+                  "task-option",
+                  option.value === FEATURE_UNKNOWN_VALUE && "sm:col-span-2",
+                ]}
+                for={`selection-feature-${option.value}`}
+              >
+                <input
+                  id={`selection-feature-${option.value}`}
+                  name="features"
+                  type="checkbox"
+                  value={option.value}
+                  class="sr-only"
+                />
+                <span class="task-option__box" aria-hidden="true">
+                  <Icon name="check" size={14} />
+                </span>
+                <span class="task-option__label">{option.label}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="mt-5 min-w-0">
+        <legend class="field-label">
+          Предполагаемый бюджет{" "}
+          <span class="font-normal text-muted">(необязательно)</span>
+        </legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {
+            BUDGET_OPTIONS.map((option) => (
+              <label
+                class:list={[
+                  "task-option",
+                  option.value === "unknown" && "sm:col-span-2",
+                ]}
+                for={`selection-budget-${option.value}`}
+              >
+                <input
+                  id={`selection-budget-${option.value}`}
+                  name="budget"
+                  type="radio"
+                  value={option.value}
+                  class="sr-only"
+                />
+                <span class="task-option__dot" aria-hidden="true" />
+                <span class="task-option__label">{option.label}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="mt-5 min-w-0">
+        <legend class="field-label">
+          Желаемые сроки запуска{" "}
+          <span class="font-normal text-muted">(необязательно)</span>
+        </legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {
+            TIMING_OPTIONS.map((option) => (
+              <label class="task-option" for={`selection-timing-${option.value}`}>
+                <input
+                  id={`selection-timing-${option.value}`}
+                  name="timing"
+                  type="radio"
+                  value={option.value}
+                  class="sr-only"
+                />
+                <span class="task-option__dot" aria-hidden="true" />
+                <span class="task-option__label">{option.label}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <div class="mt-5">
+        <label for="selection-comment" class="field-label">
+          Дополнительные пожелания{" "}
+          <span class="font-normal text-muted">(необязательно)</span>
+        </label>
+        <textarea
+          id="selection-comment"
+          name="comment"
+          rows={3}
+          maxlength={2000}
+          placeholder="Коротко о бизнесе, сроках и пожеланиях"
+          class="field h-auto min-h-28"
+          aria-describedby="selection-comment-error"
+        ></textarea>
+        <p
+          id="selection-comment-error"
+          class="mt-1.5 hidden text-sm text-error"
+          data-field-error="comment"
+        ></p>
+      </div>
+
+      <div class="mt-5 flex items-start gap-3">
+        <input
+          id="selection-consent"
+          name="consent"
+          type="checkbox"
+          class="mt-1 h-5 w-5 shrink-0 accent-brand"
+          aria-required="true"
+          aria-describedby="selection-consent-error"
+        />
+        <label for="selection-consent" class="text-sm text-muted">
+          Я согласен на обработку персональных данных. Подробнее в{" "}
+          <a
+            href="/privacy/"
+            target="_blank"
+            rel="noopener"
+            class="text-accent-link underline underline-offset-2 hover:text-accent2"
+          >
+            политике обработки персональных данных
+          </a>
+          .
+        </label>
+      </div>
+      <p
+        id="selection-consent-error"
+        class="mt-1.5 hidden text-sm text-error"
+        data-field-error="consent"
+      ></p>
+
+      <button id="selection-submit" type="submit" class="btn btn-primary mt-6 w-full">
+        Подобрать сайт для моего бизнеса
+      </button>
+
+      <p
+        id="selection-form-status"
+        role="status"
+        aria-live="polite"
+        data-telegram={CONTACTS.telegramBot}
+        class="mt-4 hidden rounded-xl px-4 py-3 text-center text-sm font-medium"
+      ></p>
+
+      <GiftNote class="mt-4" />
+
+      <p class="mt-4 text-center text-sm text-muted">
+        Или напишите напрямую в{" "}
+        <a
+          href={CONTACTS.telegramBot}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-medium text-accent-link underline underline-offset-2 hover:text-accent2"
+          data-goal="form_telegram"
+        >
+          Telegram
+        </a>
+        .
+      </p>
+    </form>
+  </div>
+</section>
+
+<script>
+  import { FEATURE_UNKNOWN_VALUE } from "../data/lead-forms";
+  import { normalizeSiteUrl } from "../lib/lead-url";
+  import {
+    createIdempotencyKey,
+    redirectToThankYou,
+    submitLead,
+    trackGoal,
+  } from "../scripts/lead-client";
+
+  const SUBMIT_LABEL = "Подобрать сайт для моего бизнеса";
+  const form = document.getElementById("selection-form") as HTMLFormElement | null;
+  const status = document.getElementById("selection-form-status") as HTMLElement | null;
+  const submitBtn = document.getElementById("selection-submit") as HTMLButtonElement | null;
+  const consentEl = document.getElementById("selection-consent") as HTMLInputElement | null;
+  const taskGroup = form?.querySelector<HTMLFieldSetElement>("[data-site-task-group]");
+  const featureInputs = Array.from(
+    form?.querySelectorAll<HTMLInputElement>('input[name="features"]') ?? [],
+  );
+  const formStartedAtInput = form?.querySelector<HTMLInputElement>('input[name="formStartedAt"]');
+  const idempotencyInput = form?.querySelector<HTMLInputElement>('input[name="idempotencyKey"]');
+  let formStarted = false;
+
+  function resetMeta() {
+    if (formStartedAtInput) formStartedAtInput.value = new Date().toISOString();
+    if (idempotencyInput) idempotencyInput.value = createIdempotencyKey();
+  }
+  resetMeta();
+
+  function setStatus(message: string, kind: "success" | "error", withTelegram = false) {
+    if (!status) return;
+    const statusClasses =
+      kind === "success" ? ["bg-card", "text-success"] : ["bg-card", "text-error"];
+    status.classList.remove("hidden", ...statusClasses);
+    if (!message) {
+      status.classList.add("hidden");
+      status.textContent = "";
+      return;
+    }
+    status.classList.add(...statusClasses);
+    const telegramUrl = status.dataset.telegram;
+    if (withTelegram && kind === "error" && telegramUrl) {
+      status.innerHTML = `${message} <a href="${telegramUrl}" target="_blank" rel="noopener noreferrer" class="font-semibold underline underline-offset-2">Написать в Telegram</a>`;
+    } else {
+      status.textContent = message;
+    }
+  }
+
+  function clearErrors() {
+    form?.querySelectorAll<HTMLElement>(".field-error").forEach((el) => el.classList.remove("field-error"));
+    form?.querySelectorAll<HTMLElement>("[data-field-error]").forEach((el) => {
+      el.textContent = "";
+      el.classList.add("hidden");
+    });
+    form?.querySelectorAll<HTMLElement>("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+  }
+
+  function clearFieldError(field: string) {
+    const errEl = form?.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+    }
+    if (field === "siteTask") {
+      taskGroup?.removeAttribute("aria-invalid");
+      return;
+    }
+    const fieldEl = form?.querySelector<HTMLElement>(`[name="${field}"]`);
+    fieldEl?.classList.remove("field-error");
+    fieldEl?.removeAttribute("aria-invalid");
+  }
+
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    resetMeta();
+    formStarted = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = SUBMIT_LABEL;
+    }
+    form?.removeAttribute("aria-busy");
+    setStatus("", "success");
+  });
+
+  form?.addEventListener("focusin", (event) => {
+    if (formStarted) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    formStarted = true;
+    trackGoal("form_start");
+  });
+
+  form?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((el) => {
+    const eventName = el.type === "radio" || el.type === "checkbox" ? "change" : "input";
+    el.addEventListener(eventName, () => {
+      if (el.name === "features" || el.name === "hasSite" || el.name === "budget" || el.name === "timing") {
+        return;
+      }
+      clearFieldError(el.name);
+    });
+  });
+
+  taskGroup?.addEventListener("change", () => clearFieldError("siteTask"));
+  consentEl?.addEventListener("change", () => clearFieldError("consent"));
+
+  featureInputs.forEach((input) => {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      if (input.value === FEATURE_UNKNOWN_VALUE) {
+        featureInputs.forEach((other) => {
+          if (other !== input) other.checked = false;
+        });
+      } else {
+        const unknown = featureInputs.find((el) => el.value === FEATURE_UNKNOWN_VALUE);
+        if (unknown) unknown.checked = false;
+      }
+    });
+  });
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!form) return;
+
+    const data = new FormData(form);
+    const name = String(data.get("name") ?? "").trim();
+    const contact = String(data.get("contact") ?? "").trim();
+    const sphere = String(data.get("sphere") ?? "").trim();
+    const siteTask = String(data.get("siteTask") ?? "").trim();
+    const hasSite = String(data.get("hasSite") ?? "").trim();
+    const rawSiteUrl = String(data.get("siteUrl") ?? "").trim();
+    const budget = String(data.get("budget") ?? "").trim();
+    const timing = String(data.get("timing") ?? "").trim();
+    const comment = String(data.get("comment") ?? "").trim();
+    const consent = data.get("consent") === "on";
+    const website = String(data.get("website") ?? "").trim();
+    const formStartedAt = String(data.get("formStartedAt") ?? "").trim();
+    const idempotencyKey = String(data.get("idempotencyKey") ?? "").trim();
+    const features = featureInputs.filter((input) => input.checked).map((input) => input.value);
+
+    clearErrors();
+    const errors: Record<string, string> = {};
+    if (!name) errors.name = "Введите имя";
+    if (!contact) errors.contact = "Укажите телефон или Telegram";
+    else if (contact.length < 6) errors.contact = "Контакт слишком короткий";
+    if (!sphere) errors.sphere = "Укажите сферу деятельности";
+    else if (sphere.length > 200) errors.sphere = "Слишком длинное значение";
+    if (!siteTask) errors.siteTask = "Выберите задачу сайта";
+    if (!consent) errors.consent = "Нужно согласие на обработку данных";
+
+    let siteUrl = "";
+    if (rawSiteUrl) {
+      const urlResult = normalizeSiteUrl(rawSiteUrl);
+      if (!urlResult.ok) errors.siteUrl = urlResult.error;
+      else siteUrl = urlResult.url;
+    }
+
+    let firstError: HTMLElement | null = null;
+    for (const [field, message] of Object.entries(errors)) {
+      const errEl = form.querySelector<HTMLElement>(`[data-field-error="${field}"]`);
+      if (errEl) {
+        errEl.textContent = message;
+        errEl.classList.remove("hidden");
+      }
+      if (field === "siteTask") {
+        taskGroup?.setAttribute("aria-invalid", "true");
+        if (!firstError) {
+          firstError = form.querySelector<HTMLInputElement>('input[name="siteTask"]');
+        }
+        continue;
+      }
+      const fieldEl =
+        field === "consent"
+          ? consentEl
+          : form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${field}"]`);
+      if (fieldEl) {
+        fieldEl.classList.add("field-error");
+        fieldEl.setAttribute("aria-invalid", "true");
+        if (!firstError) firstError = fieldEl;
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      firstError?.focus();
+      setStatus("Проверьте выделенные поля", "error");
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Отправляем...";
+    }
+    form.setAttribute("aria-busy", "true");
+    setStatus("", "success");
+
+    try {
+      const result = await submitLead({
+        kind: "selection",
+        name,
+        contact,
+        sphere,
+        siteTask,
+        hasSite,
+        siteUrl,
+        features,
+        budget,
+        timing,
+        comment,
+        consent,
+        website,
+        formStartedAt,
+        idempotencyKey,
+      });
+      if (!result.ok) throw new Error(result.message || "lead rejected");
+      trackGoal("form_submit");
+      trackGoal("selection_submit");
+      redirectToThankYou("/spasibo/podbor/", result.telegramStartUrl);
+    } catch (err) {
+      console.error("[selection-form]", err);
+      setStatus(
+        "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам напрямую в Telegram.",
+        "error",
+        true,
+      );
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = SUBMIT_LABEL;
+      }
+    } finally {
+      form.removeAttribute("aria-busy");
+    }
+  });
+</script>

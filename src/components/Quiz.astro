@@ -1,89 +1,567 @@
 ---
-const options = [
-  { value: "landing", label: "Лендинг" },
-  { value: "visitka", label: "Сайт-визитка" },
-  { value: "multipage", label: "Многостраничный сайт" },
-  { value: "consult", label: "Не знаю, нужна консультация" },
-];
+import {
+  BUDGET_OPTIONS,
+  FEATURE_UNKNOWN_VALUE,
+  QUIZ_QUESTIONS,
+} from "../data/lead-forms";
+import { NEW_YEAR_GIFT } from "../data/gift";
+import { CONTACTS } from "../data/site.js";
+import GiftNote from "./GiftNote.astro";
+import Icon from "./Icon.astro";
+
+const TOTAL_STEPS = QUIZ_QUESTIONS.length + 1;
+const LAST_STEP = QUIZ_QUESTIONS.length;
+const giftActive = NEW_YEAR_GIFT.active;
+const quizLead = giftActive
+  ? "Ответьте на 6 вопросов и получите три варианта решения + новогодний бонус."
+  : "Ответьте на 6 вопросов и получите три варианта решения.";
 ---
 
-<section id="quiz" class="section-spacing">
+<section id="quiz" class="section-spacing" aria-labelledby="quiz-title">
   <div class="container-x">
-    <div class="mx-auto max-w-2xl rounded-[24px] border border-edge bg-surface p-6 sm:p-10">
-      <p class="eyebrow mb-4">Подбор решения</p>
-      <h2 class="text-2xl sm:text-3xl">Какой сайт подойдет именно вашему бизнесу?</h2>
-      <p class="mt-3 text-muted">Выберите один вариант. Покажем, что подходит лучше всего.</p>
-
-      <div class="mt-8 flex flex-col gap-3" role="group" aria-label="Тип сайта">
+    <div class="quiz-shell mx-auto max-w-3xl">
+      <div class="quiz-head">
+        <p class="quiz-head__eyebrow">Подбор за 2 минуты</p>
+        <h2 id="quiz-title" class="quiz-head__title">Не знаете, какой сайт нужен?</h2>
+        <p class="quiz-head__lead">{quizLead}</p>
         {
-          options.map((option) => (
-            <button
-              type="button"
-              class="option"
-              data-quiz-option={option.value}
-              aria-pressed="false"
-            >
-              {option.label}
-            </button>
-          ))
+          giftActive && (
+            <p class="quiz-head__gift">
+              <Icon name="gift" size={18} />
+              {NEW_YEAR_GIFT.quizMention}
+            </p>
+          )
         }
       </div>
 
-      <div id="quiz-result" class="mt-6 hidden rounded-2xl border border-accent/40 bg-card p-5">
-        <p id="quiz-rec" class="font-medium text-heading"></p>
-      </div>
+      <form id="quiz-form" class="quiz-body" novalidate aria-describedby="quiz-status">
+        <div class="sr-only" aria-hidden="true">
+          <label for="quiz-website">Сайт</label>
+          <input
+            id="quiz-website"
+            name="website"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </div>
+        <input type="hidden" name="formStartedAt" value="" />
+        <input type="hidden" name="idempotencyKey" value="" />
 
-      <a
-        id="quiz-next"
-        href="#calculator"
-        class="btn btn-primary mt-6 hidden w-full sm:w-auto"
-      >
-        Перейти к расчету стоимости
-      </a>
+        {giftActive && <GiftNote class="mb-6" />}
+
+        <div class="quiz-progress">
+          <p id="quiz-step-label" class="quiz-progress__label">
+            Шаг 1 из {TOTAL_STEPS}
+          </p>
+          <div
+            class="quiz-progress__track"
+            role="progressbar"
+            aria-valuemin="1"
+            aria-valuemax={TOTAL_STEPS}
+            aria-valuenow="1"
+            aria-labelledby="quiz-step-label"
+          >
+            <span class="quiz-progress__bar" data-quiz-progress></span>
+          </div>
+        </div>
+
+        {
+          QUIZ_QUESTIONS.map((question, index) => (
+            <fieldset
+              class="quiz-step"
+              data-quiz-step={index}
+              data-quiz-key={question.key}
+              hidden={index !== 0}
+            >
+              <legend class="quiz-question" tabindex="-1">
+                {question.title}
+              </legend>
+              {question.multiple && (
+                <p class="quiz-hint">Можно выбрать несколько вариантов</p>
+              )}
+              <div class="quiz-options">
+                {question.options.map((option, optionIndex) => (
+                  <label
+                    class:list={[
+                      "task-option",
+                      question.options.length % 2 === 1 &&
+                        optionIndex === question.options.length - 1 &&
+                        "sm:col-span-2",
+                    ]}
+                    for={`quiz-${question.key}-${option.value}`}
+                  >
+                    <input
+                      id={`quiz-${question.key}-${option.value}`}
+                      name={question.key}
+                      type={question.multiple ? "checkbox" : "radio"}
+                      value={option.value}
+                      class="sr-only"
+                    />
+                    {question.multiple ? (
+                      <span class="task-option__box" aria-hidden="true">
+                        <Icon name="check" size={14} />
+                      </span>
+                    ) : (
+                      <span class="task-option__dot" aria-hidden="true" />
+                    )}
+                    <span class="task-option__label">{option.label}</span>
+                  </label>
+                ))}
+              </div>
+              <p
+                class="quiz-error mt-3 hidden text-sm text-error"
+                data-quiz-error={question.key}
+              ></p>
+            </fieldset>
+          ))
+        }
+
+        <fieldset class="quiz-step" data-quiz-step={LAST_STEP} hidden>
+          <legend class="quiz-question" tabindex="-1">
+            Куда отправить три варианта решения?
+          </legend>
+          <p class="quiz-hint">
+            Оставьте контакты — подготовим варианты и свяжемся с вами. Бюджет указывать
+            необязательно.
+          </p>
+
+          <div class="mt-5 grid gap-5 sm:grid-cols-2">
+            <div>
+              <label for="quiz-name" class="field-label">
+                Ваше имя <span class="text-accent-link" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="quiz-name"
+                name="name"
+                type="text"
+                placeholder="Как к вам обращаться?"
+                class="field"
+                autocomplete="name"
+                aria-required="true"
+                aria-describedby="quiz-name-error"
+              />
+              <p
+                id="quiz-name-error"
+                class="mt-1.5 hidden text-sm text-error"
+                data-quiz-error="name"
+              ></p>
+            </div>
+
+            <div>
+              <label for="quiz-contact" class="field-label">
+                Телефон или Telegram <span class="text-accent-link" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="quiz-contact"
+                name="contact"
+                type="text"
+                placeholder="+7 ... / @username"
+                class="field"
+                autocomplete="tel"
+                aria-required="true"
+                aria-describedby="quiz-contact-error"
+              />
+              <p
+                id="quiz-contact-error"
+                class="mt-1.5 hidden text-sm text-error"
+                data-quiz-error="contact"
+              ></p>
+            </div>
+          </div>
+
+          <fieldset class="mt-5 min-w-0">
+            <legend class="field-label">
+              Бюджет <span class="font-normal text-muted">(необязательно)</span>
+            </legend>
+            <div class="grid gap-2 sm:grid-cols-2">
+              {
+                BUDGET_OPTIONS.map((option) => (
+                  <label
+                    class:list={[
+                      "task-option",
+                      option.value === "unknown" && "sm:col-span-2",
+                    ]}
+                    for={`quiz-budget-${option.value}`}
+                  >
+                    <input
+                      id={`quiz-budget-${option.value}`}
+                      name="budget"
+                      type="radio"
+                      value={option.value}
+                      class="sr-only"
+                    />
+                    <span class="task-option__dot" aria-hidden="true" />
+                    <span class="task-option__label">{option.label}</span>
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
+
+          <div class="mt-5 flex items-start gap-3">
+            <input
+              id="quiz-consent"
+              name="consent"
+              type="checkbox"
+              class="mt-1 h-5 w-5 shrink-0 accent-brand"
+              aria-required="true"
+              aria-describedby="quiz-consent-error"
+            />
+            <label for="quiz-consent" class="text-sm text-muted">
+              Я согласен на обработку персональных данных. Подробнее в{" "}
+              <a
+                href="/privacy/"
+                target="_blank"
+                rel="noopener"
+                class="text-accent-link underline underline-offset-2 hover:text-accent2"
+              >
+                политике обработки персональных данных
+              </a>
+              .
+            </label>
+          </div>
+          <p
+            id="quiz-consent-error"
+            class="mt-1.5 hidden text-sm text-error"
+            data-quiz-error="consent"
+          ></p>
+        </fieldset>
+
+        <p
+          id="quiz-status"
+          role="status"
+          aria-live="polite"
+          data-telegram={CONTACTS.telegramBot}
+          class="mt-5 hidden rounded-xl px-4 py-3 text-center text-sm font-medium"
+        ></p>
+
+        <div class="quiz-nav">
+          <button type="button" id="quiz-back" class="btn btn-ghost" hidden>
+            Назад
+          </button>
+          <button type="button" id="quiz-next" class="btn btn-primary">
+            Далее
+          </button>
+          <button type="submit" id="quiz-submit" class="btn btn-primary" hidden>
+            Получить три варианта
+          </button>
+        </div>
+
+        <p class="mt-4 text-center text-sm text-muted">
+          Или напишите напрямую в{" "}
+          <a
+            href={CONTACTS.telegramBot}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-accent-link underline underline-offset-2 hover:text-accent2"
+            data-goal="form_telegram"
+          >
+            Telegram
+          </a>
+          .
+        </p>
+      </form>
     </div>
   </div>
 </section>
 
 <script>
-  const recommendations: Record<string, string> = {
-    landing: "«Подойдет для одного продукта, услуги или рекламной кампании»",
-    visitka: "«Подойдет для презентации специалиста или небольшой компании»",
-    multipage: "«Подойдет для компании с несколькими направлениями и услугами»",
-    consult: "«Разберем задачи бизнеса и предложим подходящий формат»",
-  };
+  import { FEATURE_UNKNOWN_VALUE, QUIZ_QUESTIONS } from "../data/lead-forms";
+  import {
+    createIdempotencyKey,
+    redirectToThankYou,
+    submitLead,
+    trackGoal,
+  } from "../scripts/lead-client";
 
-  const buttons = document.querySelectorAll<HTMLButtonElement>("[data-quiz-option]");
-  const resultBox = document.getElementById("quiz-result") as HTMLElement | null;
-  const recText = document.getElementById("quiz-rec") as HTMLElement | null;
-  const nextBtn = document.getElementById("quiz-next") as HTMLAnchorElement | null;
+  const TOTAL_STEPS = QUIZ_QUESTIONS.length + 1;
+  const LAST_STEP = QUIZ_QUESTIONS.length;
+  const SUBMIT_LABEL = "Получить три варианта";
 
-  const PRESET_KEY = "calc-preset-type";
-  const CONSULT = "consult";
+  const form = document.getElementById("quiz-form") as HTMLFormElement | null;
+  const steps = Array.from(form?.querySelectorAll<HTMLFieldSetElement>("[data-quiz-step]") ?? []);
+  const stepLabel = document.getElementById("quiz-step-label");
+  const progressBar = form?.querySelector<HTMLElement>("[data-quiz-progress]") ?? null;
+  const progressWrap = form?.querySelector<HTMLElement>('[role="progressbar"]') ?? null;
+  const backBtn = document.getElementById("quiz-back") as HTMLButtonElement | null;
+  const nextBtn = document.getElementById("quiz-next") as HTMLButtonElement | null;
+  const submitBtn = document.getElementById("quiz-submit") as HTMLButtonElement | null;
+  const status = document.getElementById("quiz-status") as HTMLElement | null;
+  const consentEl = document.getElementById("quiz-consent") as HTMLInputElement | null;
+  const nameInput = document.getElementById("quiz-name") as HTMLInputElement | null;
+  const contactInput = document.getElementById("quiz-contact") as HTMLInputElement | null;
+  const formStartedAtInput = form?.querySelector<HTMLInputElement>('input[name="formStartedAt"]');
+  const idempotencyInput = form?.querySelector<HTMLInputElement>('input[name="idempotencyKey"]');
+  let current = 0;
+  let formStarted = false;
 
-  function presetCalculator(type: string) {
-    try { localStorage.setItem(PRESET_KEY, type); } catch {}
-    window.dispatchEvent(new CustomEvent("calc:preset", { detail: { type } }));
+  function resetMeta() {
+    if (formStartedAtInput) formStartedAtInput.value = new Date().toISOString();
+    if (idempotencyInput) idempotencyInput.value = createIdempotencyKey();
+  }
+  resetMeta();
+
+  function setStatus(message: string, kind: "success" | "error", withTelegram = false) {
+    if (!status) return;
+    const statusClasses =
+      kind === "success" ? ["bg-card", "text-success"] : ["bg-card", "text-error"];
+    status.classList.remove("hidden", ...statusClasses);
+    if (!message) {
+      status.classList.add("hidden");
+      status.textContent = "";
+      return;
+    }
+    status.classList.add(...statusClasses);
+    const telegramUrl = status.dataset.telegram;
+    if (withTelegram && kind === "error" && telegramUrl) {
+      status.innerHTML = `${message} <a href="${telegramUrl}" target="_blank" rel="noopener noreferrer" class="font-semibold underline underline-offset-2">Написать в Telegram</a>`;
+    } else {
+      status.textContent = message;
+    }
   }
 
-  buttons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      buttons.forEach((b) => b.setAttribute("aria-pressed", "false"));
-      btn.setAttribute("aria-pressed", "true");
-      const value = btn.dataset.quizOption ?? "";
-      if (recText) recText.textContent = recommendations[value] ?? "";
-      if (resultBox) resultBox.classList.remove("hidden");
-      if (nextBtn) {
-        nextBtn.classList.remove("hidden");
-        if (value === CONSULT) {
-          nextBtn.setAttribute("href", "#contacts");
-          nextBtn.textContent = "Оставить заявку";
-          try { localStorage.removeItem(PRESET_KEY); } catch {}
-        } else {
-          nextBtn.setAttribute("href", "#calculator");
-          nextBtn.textContent = "Перейти к расчету стоимости";
-          presetCalculator(value);
-        }
-      }
+  function renderStep() {
+    steps.forEach((step, index) => {
+      step.hidden = index !== current;
     });
+    if (stepLabel) stepLabel.textContent = `Шаг ${current + 1} из ${TOTAL_STEPS}`;
+    progressWrap?.setAttribute("aria-valuenow", String(current + 1));
+    if (progressBar) {
+      progressBar.style.width = `${((current + 1) / TOTAL_STEPS) * 100}%`;
+    }
+    if (backBtn) backBtn.hidden = current === 0;
+    if (nextBtn) nextBtn.hidden = current === LAST_STEP;
+    if (submitBtn) submitBtn.hidden = current !== LAST_STEP;
+  }
+
+  function showStep(next: number) {
+    current = Math.max(0, Math.min(LAST_STEP, next));
+    renderStep();
+    const step = steps[current];
+    if (!step) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    step.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    step.querySelector<HTMLElement>(".quiz-question")?.focus({ preventScroll: true });
+  }
+
+  function errorEl(key: string): HTMLElement | null {
+    return form?.querySelector<HTMLElement>(`[data-quiz-error="${key}"]`) ?? null;
+  }
+
+  function showError(key: string, message: string) {
+    const el = errorEl(key);
+    if (el) {
+      el.textContent = message;
+      el.classList.remove("hidden");
+    }
+    const step = form?.querySelector<HTMLElement>(`[data-quiz-step][data-quiz-key="${key}"]`);
+    step?.setAttribute("aria-invalid", "true");
+  }
+
+  function clearError(key: string) {
+    const el = errorEl(key);
+    if (el) {
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+    const step = form?.querySelector<HTMLElement>(`[data-quiz-step][data-quiz-key="${key}"]`);
+    step?.removeAttribute("aria-invalid");
+    const input =
+      key === "consent"
+        ? consentEl
+        : form?.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${key}"]`);
+    input?.classList.remove("field-error");
+    input?.removeAttribute("aria-invalid");
+  }
+
+  function selectedValues(name: string): string[] {
+    return Array.from(
+      form?.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`) ?? [],
+    ).map((input) => input.value);
+  }
+
+  function validateQuestionStep(stepIndex: number): boolean {
+    const question = QUIZ_QUESTIONS[stepIndex];
+    if (!question) return true;
+    const values = selectedValues(question.key);
+    if (values.length === 0) {
+      showError(
+        question.key,
+        question.multiple ? "Выберите хотя бы один вариант" : "Выберите один из вариантов",
+      );
+      form?.querySelector<HTMLInputElement>(`input[name="${question.key}"]`)?.focus();
+      return false;
+    }
+    clearError(question.key);
+    return true;
+  }
+
+  function validateFinalStep(): boolean {
+    const name = nameInput?.value.trim() ?? "";
+    const contact = contactInput?.value.trim() ?? "";
+    const consent = consentEl?.checked === true;
+    let ok = true;
+    let firstError: HTMLElement | null = null;
+
+    if (!name) {
+      showError("name", "Введите имя");
+      nameInput?.classList.add("field-error");
+      nameInput?.setAttribute("aria-invalid", "true");
+      firstError ??= nameInput;
+      ok = false;
+    } else {
+      clearError("name");
+    }
+    if (!contact) {
+      showError("contact", "Укажите телефон или Telegram");
+      contactInput?.classList.add("field-error");
+      contactInput?.setAttribute("aria-invalid", "true");
+      firstError ??= contactInput;
+      ok = false;
+    } else if (contact.length < 6) {
+      showError("contact", "Контакт слишком короткий");
+      contactInput?.classList.add("field-error");
+      contactInput?.setAttribute("aria-invalid", "true");
+      firstError ??= contactInput;
+      ok = false;
+    } else {
+      clearError("contact");
+    }
+    if (!consent) {
+      showError("consent", "Нужно согласие на обработку данных");
+      consentEl?.setAttribute("aria-invalid", "true");
+      firstError ??= consentEl;
+      ok = false;
+    } else {
+      clearError("consent");
+    }
+    if (!ok) firstError?.focus();
+    return ok;
+  }
+
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    resetMeta();
+    formStarted = false;
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = SUBMIT_LABEL;
+    }
+    if (backBtn) backBtn.disabled = false;
+    form?.removeAttribute("aria-busy");
+    setStatus("", "success");
   });
+
+  form?.addEventListener("focusin", (event) => {
+    if (formStarted) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    formStarted = true;
+    trackGoal("form_start");
+  });
+
+  form?.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.name === "features" && target.checked) {
+      const inputs = Array.from(form?.querySelectorAll<HTMLInputElement>('input[name="features"]') ?? []);
+      if (target.value === FEATURE_UNKNOWN_VALUE) {
+        inputs.forEach((input) => {
+          if (input !== target) input.checked = false;
+        });
+      } else {
+        const unknown = inputs.find((input) => input.value === FEATURE_UNKNOWN_VALUE);
+        if (unknown) unknown.checked = false;
+      }
+    }
+    if (target.name === "budget") return;
+    clearError(target.name);
+  });
+
+  form?.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+      if (target.name === "name" || target.name === "contact") clearError(target.name);
+    }
+  });
+
+  backBtn?.addEventListener("click", () => showStep(current - 1));
+
+  function goNext() {
+    if (current === LAST_STEP) return;
+    if (!validateQuestionStep(current)) return;
+    showStep(current + 1);
+  }
+  nextBtn?.addEventListener("click", goNext);
+
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form) return;
+    if (current < LAST_STEP) {
+      goNext();
+      return;
+    }
+    void submitQuiz();
+  });
+
+  async function submitQuiz() {
+    if (!form) return;
+    if (!validateFinalStep()) return;
+
+    const answers: Record<string, string | string[]> = {};
+    for (const question of QUIZ_QUESTIONS) {
+      const values = selectedValues(question.key);
+      answers[question.key] = question.multiple ? values : (values[0] ?? "");
+    }
+    const name = nameInput?.value.trim() ?? "";
+    const contact = contactInput?.value.trim() ?? "";
+    const consent = consentEl?.checked === true;
+    const budget = selectedValues("budget")[0] ?? "";
+    const website = String((form.elements.namedItem("website") as HTMLInputElement | null)?.value ?? "").trim();
+    const formStartedAt = formStartedAtInput?.value.trim() ?? "";
+    const idempotencyKey = idempotencyInput?.value.trim() ?? "";
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Отправляем...";
+    }
+    if (backBtn) backBtn.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    setStatus("", "success");
+
+    try {
+      const result = await submitLead({
+        kind: "quiz",
+        name,
+        contact,
+        consent,
+        answers,
+        budget,
+        website,
+        formStartedAt,
+        idempotencyKey,
+      });
+      if (!result.ok) throw new Error(result.message || "lead rejected");
+      trackGoal("form_submit");
+      trackGoal("quiz_submit");
+      redirectToThankYou("/spasibo/kviz/", result.telegramStartUrl);
+    } catch (err) {
+      console.error("[quiz]", err);
+      setStatus(
+        "Не удалось отправить ответы. Попробуйте ещё раз или напишите нам напрямую в Telegram.",
+        "error",
+        true,
+      );
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = SUBMIT_LABEL;
+      }
+      if (backBtn) backBtn.disabled = false;
+    } finally {
+      form.removeAttribute("aria-busy");
+    }
+  }
+
+  renderStep();
 </script>
